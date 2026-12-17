@@ -603,6 +603,20 @@ const posRel = () => (!getProp('position') && (!pick.computed.position || pick.c
 // empurra o elemento escolhido (setas do teclado ou arrastar na prévia)
 function deslocar(dx, dy) {
     snap(); // setas seguidas viram um passo só no desfazer
+    toFrame({ type: 'guias' }); // a prévia mostra as linhas de alinhamento por um instante
+    // several elements, "only these": each one moves from its own position (its own rule)
+    if (pick.multi && scopeIdx === 2) {
+      for (const it of pick.multi) {
+        let r = findRule(it.sel);
+        if (!r) { r = { sel: it.sel, label: it.label + ' (só este)', page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); }
+        const pos = r.props.position ?? it.position;
+        const l = num(r.props.left ?? (pos === 'static' ? 0 : it.left)), t = num(r.props.top ?? (pos === 'static' ? 0 : it.top));
+        if (!r.props.position && (!it.position || it.position === 'static')) r.props.position = 'relative';
+        r.props.left = (l + dx) + 'px'; r.props.top = (t + dy) + 'px';
+      }
+      changed(); clearTimeout(renderElT); renderElT = setTimeout(renderEl, 250);
+      return;
+    }
     const pos = getProp('position') ?? pick.computed.position;
     const l = num(getProp('left') ?? (pos === 'static' ? 0 : pick.computed.left)), t = num(getProp('top') ?? (pos === 'static' ? 0 : pick.computed.top));
     const nl = l + dx, nt = t + dy;
@@ -616,6 +630,8 @@ function renderEl() {
       '<li>Passe o mouse: o contorno mostra o que vai ser escolhido.</li>' +
       '<li>Com o elemento escolhido: <b>arraste as alças</b> (direita, baixo, canto) para mudar o tamanho, <b>arraste o elemento</b> para movê-lo e use as <b>setas</b> para empurrar (Shift = 10 px).</li>' +
       '<li>Para guardar na Biblioteca, arraste pela etiqueta rosa com o nome.</li>' +
+      '<li><kbd>Shift</kbd> + clique soma (ou tira) elementos da seleção: o ajuste vale para todos e eles se movem juntos.</li>' +
+      '<li>Ao mover ou redimensionar aparecem <b>linhas-guia</b> de alinhamento com os outros elementos e as distâncias; o elemento gruda nelas (segure <kbd>Alt</kbd> para soltar livre).</li>' +
       '<li>Clicou num pedaço pequeno? <kbd>Esc</kbd> ou o caminho no alto do painel escolhem o bloco de fora.</li>' +
       '<li>Para abrir um link: <kbd>Ctrl</kbd> + clique, ou o modo <b>Navegar</b> (<kbd>N</kbd>). <kbd>V</kbd> volta a selecionar.</li>' +
       '<li>Clique direito no site: menu com cores, sombra, copiar estilo…</li></ol></div>';
@@ -628,7 +644,7 @@ function renderEl() {
   const tr = (pick.trilha || []).slice().reverse();
   head.innerHTML = (tr.length ? '<div class="trilha" title="Clique para escolher o bloco de fora">' + tr.map((t, i) => '<button type="button" data-up="' + (tr.length - i) + '">' + esc(t) + '</button>').join('') + '<button type="button" class="eu">' + esc(pick.label.split(' · ')[0]) + '</button></div>' : '') +
     '<h3>' + esc(pick.label) + '</h3><div class="code">' + esc(curSel()) + '</div>' +
-    '<div class="where">' + [['Só este elemento', 2], ['Todos iguais a este, só nesta página', 1], ['Todos iguais a este, em todas as páginas', 0]].map(([t, i]) =>
+    '<div class="where">' + (pick.multi ? [['Só estes ' + pick.multi.length + ' elementos', 2], ['Todos iguais a estes, só nesta página', 1], ['Todos iguais a estes, em todas as páginas', 0]] : [['Só este elemento', 2], ['Todos iguais a este, só nesta página', 1], ['Todos iguais a este, em todas as páginas', 0]]).map(([t, i]) =>
       '<label><input type="radio" name="scope" value="' + i + '"' + (scopeIdx === i ? ' checked' : '') + '>' + t + '<span class="n">' + (i === 2 ? '' : pick.options[i].n + (i === 0 ? ' nesta página + outras' : ' nesta página')) + '</span></label>').join('') + '</div>' +
     '<div class="row2"><div class="seg" id="media"><button data-m="all" aria-pressed="' + (media === 'all') + '">Todas as telas</button><button data-m="mobile" aria-pressed="' + (media === 'mobile') + '">Só no celular</button></div>' +
     '<button class="btn small" id="vc-style" title="Traz cor, degradê, borda, cantos, sombra e fonte do objeto selecionado no VectorCraft">◆ Trazer estilo do VectorCraft</button></div><div id="vc-msg"></div>';

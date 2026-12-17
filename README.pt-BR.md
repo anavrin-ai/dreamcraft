@@ -78,6 +78,11 @@ O editor vem em **inglês** e **português do Brasil** (botão EN / PT na barra 
   duas (imagem mantém a proporção), com a medida ao vivo. Arraste o elemento para deslocá-lo, ou empurre
   com as setas (`Shift` = 10 px). Um bloco inserido pelo DreamCraft muda de *lugar* na página, com uma
   linha mostrando onde vai entrar.
+- **Linhas-guia.** Ao mover ou redimensionar, linhas vermelhas mostram quando uma borda ou o centro se
+  alinha com outros elementos (ou com a tela), com a distância até o vizinho mais perto de cada lado. O
+  elemento gruda na guia a 6 px; segure `Alt` para mover livre. As guias também aparecem ao empurrar com as setas.
+- **Seleção múltipla.** `Shift` + clique soma um elemento à seleção, ou tira. O ajuste vale para o grupo
+  inteiro, e o grupo se move junto, cada elemento a partir da própria posição. `Esc` volta a um elemento só.
 - **Onde aplicar.** *Só este* (o padrão, lembrado entre sessões), *iguais nesta página* ou *iguais em
   todas as páginas*. O modo **só no celular** vale abaixo de 640 px.
 - **Texto:** fonte, tamanho, peso, cor com opacidade, espaço entre letras, entrelinha, alinhamento, caixa,
@@ -140,6 +145,8 @@ de largura ajustável e avisos no canto que nunca trocam de aba.
 | Copiar / colar estilo | `Ctrl+Alt+C` / `Ctrl+Alt+V` |
 | Excluir | `Delete` |
 | Empurrar | setas (`Shift` = 10 px) |
+| Somar / tirar da seleção | `Shift` + clique |
+| Mover sem grudar nas guias | segure `Alt` ao arrastar |
 | Modo Selecionar / Navegar | `V` / `N` |
 
 ## Como começar

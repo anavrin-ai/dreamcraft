@@ -79,6 +79,12 @@ The editor comes in **English** and **Brazilian Portuguese** (EN / PT button in 
   corner = both (images keep their proportions), with live measurements. Drag the element to move it, or
   nudge it with the arrow keys (`Shift` = 10 px). A block inserted by DreamCraft moves to a new *place* in
   the page instead, with a line showing where it will land.
+- **Smart guides.** While you move or resize, red lines show when an edge or centre lines up with other
+  elements (or the viewport), with the distance to the nearest neighbour on each side. The element snaps
+  to a guide within 6 px; hold `Alt` to move freely. The guides also flash after an arrow-key nudge.
+- **Multi-selection.** `Shift` + click adds an element to the selection, or removes it. Every adjustment
+  applies to the whole group, and the group moves together, each element from its own position. `Esc` goes
+  back to a single element.
 - **Where it applies.** *Only this one* (the default, remembered between sessions), *everything like this
   on this page*, or *everything like this on every page*. **Phone only** mode applies below 640 px.
 - **Text:** font, size, weight, color with opacity, tracking, leading, alignment, case, italic, underline.
@@ -140,6 +146,8 @@ resizable side panel, and notices in the corner that never switch tabs.
 | Copy / paste style | `Ctrl+Alt+C` / `Ctrl+Alt+V` |
 | Delete | `Delete` |
 | Nudge | arrow keys (`Shift` = 10 px) |
+| Add to / remove from selection | `Shift` + click |
+| Move without snapping | hold `Alt` while dragging |
 | Select / Browse mode | `V` / `N` |
 
 ## Get started

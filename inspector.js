@@ -5,6 +5,7 @@
   const PANEL = 'http://127.0.0.1:' + (Number(location.port) - 1);
   const post = (m) => parent.postMessage(m, PANEL);
   let selecting = true, selected = null, selSel = '';
+  let sels = []; // multi-selection (Shift + click): every chosen element; `selected` is the last one
 
   // the saved CSS (/dreamcraft/visual.css) is replaced by the panel's live CSS
   document.querySelectorAll('link[href^="/dreamcraft/visual.css"]').forEach((l) => l.remove());
@@ -27,7 +28,10 @@
     '#__s b{position:absolute;right:-2px;top:100%;margin-top:8px;background:#111;color:#fff;font:600 11px/1.6 system-ui,sans-serif;padding:0 6px;border-radius:4px;white-space:nowrap;display:none}' +
     '#__s.op b{display:block}' +
     '.__selmov{cursor:move!important}.__arrastando{opacity:.45!important}' +
-    '#__h.linha{outline:0!important;background:#ff66d1!important;height:3px!important}';
+    '#__h.linha{outline:0!important;background:#ff66d1!important;height:3px!important}' +
+    '.__g{position:fixed;pointer-events:none;box-sizing:border-box;outline:2px solid #ff00b7}' +
+    '.__gl{position:fixed;pointer-events:none;background:#ff3355;z-index:1}.__gl.v{width:1px}.__gl.h{height:1px}' +
+    '.__gd{position:fixed;pointer-events:none;background:#ff3355;color:#fff;font:600 10px/1.5 system-ui,sans-serif;padding:0 4px;border-radius:3px;transform:translate(-50%,-50%);white-space:nowrap}';
   document.head.appendChild(st);
   document.documentElement.appendChild(ui);
   const H = ui.querySelector('#__h'), S = ui.querySelector('#__s');
@@ -81,22 +85,102 @@
   const PROPS = ['min-height', 'left', 'top', 'position', 'color', 'background-color', 'background-image', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'line-height', 'text-align', 'text-transform', 'text-decoration-line',
     'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-bottom', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'box-shadow', 'opacity', 'max-width', 'width', 'height', 'display', 'gap'];
 
-  function pick(el, arrasto) {
+  // somar = Shift + click: adds the element to the group (or removes it if it was there)
+  function pick(el, arrasto, somar) {
     if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') el = el.closest('svg');
-    if (selected && selected !== el) selected.classList.remove('__selmov');
+    const raiz = (x) => x === document.body || x === document.documentElement;
+    sels.forEach((x) => x.classList.remove('__selmov'));
+    if (somar && sels.length && !raiz(el) && !sels.some(raiz)) {
+      if (sels.includes(el)) { if (sels.length > 1) sels = sels.filter((x) => x !== el); }
+      else sels = sels.filter((x) => !x.contains(el) && !el.contains(x)).concat(el); // never a parent and its child together: the last one stays
+    } else sels = [el];
+    el = sels[sels.length - 1];
     selected = el;
-    if (el !== document.body && el !== document.documentElement) el.classList.add('__selmov');
+    sels.forEach((x) => { if (!raiz(x)) x.classList.add('__selmov'); });
     const cs = getComputedStyle(el), computed = {};
     for (const p of PROPS) computed[p] = cs.getPropertyValue(p);
-    const site = siteSel(el), one = oneSel(el);
-    const r = el.getBoundingClientRect();
-    S.querySelector('span').textContent = label(el);
-    box(el, S);
+    const multi = sels.length > 1;
+    const site = [...new Set(sels.map(siteSel))].join(', '), one = sels.map(oneSel).join(', ');
+    const r = uniao(sels);
+    S.querySelector('span').textContent = multi ? sels.length + T(' elements', ' elementos') : label(el);
+    refresh();
     // path up to the page: picks an enclosing element in one click
-    const trilha = []; for (let a = el.parentElement; a && a !== document.documentElement && trilha.length < 6; a = a.parentElement) trilha.push(label(a).split(' · ')[0]);
-    post({ type: 'pick', trilha, arrasto: !!arrasto, label: label(el), tag: el.tagName.toLowerCase(), size: [Math.round(r.width), Math.round(r.height)], computed, bloco: blocoInfo(el),
-      options: [{ scope: 'site', sel: site, n: count(site) }, { scope: 'page', sel: pageSel(site), n: count(pageSel(site)) }, { scope: 'one', sel: pageSel(one), n: 1 }] });
+    const trilha = []; if (!multi) for (let a = el.parentElement; a && a !== document.documentElement && trilha.length < 6; a = a.parentElement) trilha.push(label(a).split(' · ')[0]);
+    post({ type: 'pick', trilha, arrasto: !!arrasto, label: multi ? sels.length + T(' elements', ' elementos') : label(el), tag: el.tagName.toLowerCase(), size: [Math.round(r.width), Math.round(r.height)], computed, bloco: multi ? null : blocoInfo(el),
+      multi: multi ? sels.map((x) => { const c = getComputedStyle(x); return { sel: pageSel(oneSel(x)), label: label(x), position: c.position, left: c.left, top: c.top }; }) : null,
+      options: [{ scope: 'site', sel: site, n: count(site) }, { scope: 'page', sel: pageSel(site), n: count(pageSel(site)) }, { scope: 'one', sel: pageSel(one), n: sels.length }] });
   }
+  // rectangle around every chosen element
+  function uniao(list) {
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (const x of list) { if (!x.isConnected) continue; const q = x.getBoundingClientRect(); l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    return l === Infinity ? { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 } : { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t };
+  }
+
+  // ---- smart guides: alignment with the other elements of the page (edges and centres), with snapping ----
+  const IMA = 6; // distance (px) at which the element snaps to a guide; holding Alt turns snapping off
+  const guiasEl = [];
+  function candidatos() {
+    const fora = sels.slice(), out = [], vw = innerWidth, vh = innerHeight;
+    const all = document.body.getElementsByTagName('*');
+    for (let i = 0; i < all.length && out.length < 1500; i++) {
+      const x = all[i];
+      if (ui.contains(x) || /^(script|style|template|br|option)$/i.test(x.tagName) || (x.closest('svg') && x.tagName.toLowerCase() !== 'svg')) continue;
+      if (fora.some((s) => s === x || s.contains(x))) continue;
+      const q = x.getBoundingClientRect();
+      if (q.width < 2 || q.height < 2 || q.bottom < -300 || q.top > vh + 300 || q.right < 0 || q.left > vw) continue;
+      out.push({ l: q.left, c: (q.left + q.right) / 2, r: q.right, t: q.top, m: (q.top + q.bottom) / 2, b: q.bottom });
+    }
+    out.push({ l: 0, c: vw / 2, r: vw, t: 0, m: vh / 2, b: vh, tela: true }); // the viewport itself
+    return out;
+  }
+  // finds, on each axis, the guide closest to the moving points; returns the offset that snaps to it
+  function encaixe(cand, xs, ys, ima) {
+    let bx = null, by = null;
+    for (const c of cand) {
+      if (xs) for (const v of [c.l, c.c, c.r]) for (const p of xs) { const d = v - p; if (Math.abs(d) <= ima && (bx === null || Math.abs(d) < Math.abs(bx))) bx = d; }
+      if (ys) for (const v of [c.t, c.m, c.b]) for (const p of ys) { const d = v - p; if (Math.abs(d) <= ima && (by === null || Math.abs(d) < Math.abs(by))) by = d; }
+    }
+    return { dx: bx || 0, dy: by || 0 };
+  }
+  // draws lines where rectangle r matches (within 0.5 px) edges/centres of other elements
+  function desenharGuias(cand, r) {
+    const xs = { l: r.left, c: (r.left + r.right) / 2, r: r.right }, ys = { t: r.top, m: (r.top + r.bottom) / 2, b: r.bottom };
+    const v = new Map(), h = new Map();
+    const juntar = (mp, k, a, b) => { const o = mp.get(k); if (o) { o[0] = Math.min(o[0], a); o[1] = Math.max(o[1], b); } else mp.set(k, [a, b]); };
+    for (const c of cand) {
+      for (const p of Object.values(xs)) for (const q of [c.l, c.c, c.r]) if (Math.abs(p - q) < 0.5) juntar(v, Math.round(p * 2) / 2, Math.min(r.top, c.t), Math.max(r.bottom, c.b));
+      for (const p of Object.values(ys)) for (const q of [c.t, c.m, c.b]) if (Math.abs(p - q) < 0.5) juntar(h, Math.round(p * 2) / 2, Math.min(r.left, c.l), Math.max(r.right, c.r));
+    }
+    let i = 0;
+    const linha = (cls, st) => { let d = guiasEl[i]; if (!d) { d = document.createElement('div'); ui.appendChild(d); guiasEl.push(d); } d.className = cls; d.textContent = ''; d.style.cssText = st; i++; return d; };
+    for (const [x, [a, b]] of v) linha('__gl v', 'left:' + x + 'px;top:' + a + 'px;height:' + Math.max(1, b - a) + 'px');
+    for (const [y, [a, b]] of h) linha('__gl h', 'top:' + y + 'px;left:' + a + 'px;width:' + Math.max(1, b - a) + 'px');
+    // distances to the nearest neighbour on each side (in the same band)
+    const viz = { e: null, d: null, c: null, b: null };
+    for (const c of cand) {
+      if (c.tela) continue;
+      const faixaV = c.b > r.top && c.t < r.bottom, faixaH = c.r > r.left && c.l < r.right;
+      if (c.l >= r.right - 0.5 && !(c.l <= r.left) && faixaV && (!viz.d || c.l < viz.d.l)) viz.d = c;
+      if (c.r <= r.left + 0.5 && faixaV && (!viz.e || c.r > viz.e.r)) viz.e = c;
+      if (c.t >= r.bottom - 0.5 && faixaH && (!viz.b || c.t < viz.b.t)) viz.b = c;
+      if (c.b <= r.top + 0.5 && faixaH && (!viz.c || c.b > viz.c.b)) viz.c = c;
+    }
+    const my = (r.top + r.bottom) / 2, mx = (r.left + r.right) / 2;
+    const dist = (x1, y1, x2, y2, n) => {
+      if (n < 1) return;
+      const hor = y1 === y2;
+      linha('__gl ' + (hor ? 'h' : 'v'), hor ? 'top:' + y1 + 'px;left:' + x1 + 'px;width:' + (x2 - x1) + 'px;opacity:.6' : 'left:' + x1 + 'px;top:' + y1 + 'px;height:' + (y2 - y1) + 'px;opacity:.6');
+      const d = linha('__gd', 'left:' + (x1 + x2) / 2 + 'px;top:' + (y1 + y2) / 2 + 'px'); d.textContent = Math.round(n);
+    };
+    if (viz.d) dist(r.right, my, viz.d.l, my, viz.d.l - r.right);
+    if (viz.e) dist(viz.e.r, my, r.left, my, r.left - viz.e.r);
+    if (viz.b) dist(mx, r.bottom, mx, viz.b.t, viz.b.t - r.bottom);
+    if (viz.c) dist(mx, viz.c.b, mx, r.top, r.top - viz.c.b);
+    for (; i < guiasEl.length; i++) guiasEl[i].style.display = 'none';
+  }
+  const apagarGuias = () => guiasEl.forEach((d) => { d.style.display = 'none'; });
+  let guiasAte = 0, guiasT = 0;
 
   // blocks of the page source: data-dc="<file>:<line>:<line>", only in the preview (positions.mjs or adapters/)
   const mdSib = (top, dir) => { let s = top[dir]; while (s && !s.dataset.dc) s = s[dir]; return s && s.dataset.dc.split(':')[0] === top.dataset.dc.split(':')[0] ? s.dataset.dc : null; };
@@ -182,8 +266,8 @@
   // the chosen "Where" scope, and the inline style goes away when the new CSS arrives.
   let op = null, engolirClique = false, emLinha = null;
   const num = (v) => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
-  const limparEmLinha = () => { if (emLinha) { for (const p of emLinha.props) emLinha.el.style.removeProperty(p); emLinha.el.classList.remove('__arrastando'); emLinha = null; } };
-  const emLinhaSet = (el, props) => { if (!emLinha || emLinha.el !== el) { limparEmLinha(); emLinha = { el, props: new Set() }; } for (const [k, v] of Object.entries(props)) { emLinha.props.add(k); el.style.setProperty(k, v, 'important'); } };
+  const limparEmLinha = () => { if (emLinha) { for (const [el, ps] of emLinha) { for (const p of ps) el.style.removeProperty(p); el.classList.remove('__arrastando'); } emLinha = null; } };
+  const emLinhaSet = (el, props) => { if (!emLinha) emLinha = new Map(); if (!emLinha.has(el)) emLinha.set(el, new Set()); const ps = emLinha.get(el); for (const [k, v] of Object.entries(props)) { ps.add(k); el.style.setProperty(k, v, 'important'); } };
   const ehBlocoTopo = (el) => el && el.matches && el.matches('[data-dc].dc-block') && !el.parentElement.closest('[data-dc]');
   const medida = (t) => { const b = S.querySelector('b'); b.textContent = t; S.classList.add('op'); };
   S.querySelectorAll('i[data-h]').forEach((h) => h.addEventListener('pointerdown', (e) => {
@@ -191,7 +275,7 @@
     e.preventDefault(); e.stopPropagation();
     const r = selected.getBoundingClientRect(), cs = getComputedStyle(selected);
     const caixa = cs.boxSizing === 'border-box';
-    op = { tipo: 'tamanho', h: h.dataset.h, x: e.clientX, y: e.clientY, w: r.width, a: r.height, razao: r.width / Math.max(1, r.height),
+    op = { tipo: 'tamanho', h: h.dataset.h, x: e.clientX, y: e.clientY, w: r.width, a: r.height, razao: r.width / Math.max(1, r.height), r0: r, sy: scrollY, cand: candidatos(),
       img: /^(img|svg|video|picture|canvas)$/i.test(selected.tagName),
       // a centered element (auto margins) grows on both sides: the edge follows the mouse at double the rate
       dobro: Math.abs(num(cs.marginLeft) - num(cs.marginRight)) < 1 && num(cs.marginLeft) > 0 ? 2 : 1,
@@ -200,8 +284,8 @@
     try { document.documentElement.setPointerCapture(e.pointerId); } catch {}
   }, true));
   addEventListener('pointerdown', (e) => {
-    if (!selecting || e.button !== 0 || op || !selected || isUi(e.target) || e.ctrlKey || e.metaKey) return;
-    if (selected === document.body || !selected.contains(e.target)) return;
+    if (!selecting || e.button !== 0 || op || !selected || isUi(e.target) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (selected === document.body || !sels.some((x) => x.contains(e.target))) return;
     op = { tipo: 'quase', x: e.clientX, y: e.clientY, id: e.pointerId };
   }, true);
   addEventListener('pointermove', (e) => {
@@ -211,25 +295,49 @@
       if (Math.hypot(dx, dy) < 5) return;
       try { document.documentElement.setPointerCapture(op.id); } catch {}
       H.style.display = 'none';
-      if (ehBlocoTopo(selected)) { op = { tipo: 'ordem', x: op.x, y: op.y }; selected.classList.add('__arrastando'); }
-      else { const cs = getComputedStyle(selected); op = { tipo: 'mover', x: op.x, y: op.y, l: cs.position === 'static' ? 0 : num(cs.left), t: cs.position === 'static' ? 0 : num(cs.top), estatico: cs.position === 'static' }; }
+      if (sels.length === 1 && ehBlocoTopo(selected)) { op = { tipo: 'ordem', x: op.x, y: op.y }; selected.classList.add('__arrastando'); }
+      else {
+        const itens = sels.map((el) => { const cs = getComputedStyle(el), est = cs.position === 'static'; return { el, l: est ? 0 : num(cs.left), t: est ? 0 : num(cs.top), estatico: est }; });
+        op = { tipo: 'mover', x: op.x, y: op.y, itens, r0: uniao(sels), sy: scrollY, cand: candidatos() };
+      }
     }
     if (op.tipo === 'tamanho') {
       const p = {};
       let w = Math.max(8, Math.round(op.w + dx * op.dobro)), a = Math.max(4, Math.round(op.a + dy));
+      // the moving edge snaps to the other elements' guides
+      const rol = scrollY - op.sy, L = op.r0.left, T = op.r0.top - rol, cx = (op.r0.left + op.r0.right) / 2;
+      const direita = () => op.dobro === 2 ? cx + w / 2 : L + w;
+      if (!e.altKey) {
+        const g = encaixe(op.cand, op.h !== 's' ? [direita()] : null, op.h !== 'e' && !(op.img && op.h === 'se') ? [T + a] : null, IMA);
+        if (g.dx) w = Math.round(op.dobro === 2 ? 2 * (direita() + g.dx - cx) : w + g.dx);
+        if (g.dy) a = Math.round(a + g.dy);
+      }
       if (op.img && op.h === 'se') a = Math.round(w / op.razao);
       if (op.h !== 's') { p.width = (w - op.extraW) + 'px'; p['max-width'] = (w - op.extraW) + 'px'; }
       if (op.h !== 'e') { if (op.img) p.height = op.h === 'se' ? 'auto' : (a - op.extraA) + 'px'; else p['min-height'] = (a - op.extraA) + 'px'; }
       if (op.img && op.h === 'se') p.height = 'auto';
-      op.props = p; emLinhaSet(selected, p);
+      op.props = p; sels.forEach((x) => emLinhaSet(x, p));
       medida((op.h !== 's' ? w : Math.round(op.w)) + ' × ' + (op.h !== 'e' ? a : Math.round(op.a)));
       refresh();
+      const fw = op.h !== 's' ? w : op.w, fa = op.h !== 'e' ? a : op.a, fl = op.dobro === 2 ? cx - fw / 2 : L;
+      desenharGuias(op.cand, { left: fl, top: T, right: fl + fw, bottom: T + fa });
     } else if (op.tipo === 'mover') {
-      const p = { left: Math.round(op.l + dx) + 'px', top: Math.round(op.t + dy) + 'px' };
-      if (op.estatico) p.position = 'relative';
-      op.dx = Math.round(dx); op.dy = Math.round(dy); emLinhaSet(selected, p);
+      const rol = scrollY - op.sy;
+      let ddx = Math.round(dx), ddy = Math.round(dy + rol);
+      const r = (ex, ey) => ({ left: op.r0.left + ex, right: op.r0.right + ex, top: op.r0.top - rol + ey, bottom: op.r0.bottom - rol + ey });
+      if (!e.altKey) {
+        const q = r(ddx, ddy), g = encaixe(op.cand, [q.left, (q.left + q.right) / 2, q.right], [q.top, (q.top + q.bottom) / 2, q.bottom], IMA);
+        ddx += Math.round(g.dx); ddy += Math.round(g.dy);
+      }
+      for (const it of op.itens) {
+        const p = { left: Math.round(it.l + ddx) + 'px', top: Math.round(it.t + ddy) + 'px' };
+        if (it.estatico) p.position = 'relative';
+        emLinhaSet(it.el, p);
+      }
+      op.dx = ddx; op.dy = ddy;
       medida('↔ ' + op.dx + '  ↕ ' + op.dy);
       refresh();
+      desenharGuias(op.cand, r(ddx, ddy));
     } else if (op.tipo === 'ordem') {
       // near the top/bottom edge the page scrolls by itself, so a block can travel far
       op.my = e.clientY; op.mx = e.clientX;
@@ -249,7 +357,7 @@
     const o = op; op = null; S.classList.remove('op');
     if (o.tipo === 'quase') return; // it was just a click
     engolirClique = true; setTimeout(() => { engolirClique = false; }, 0);
-    H.classList.remove('linha'); H.style.display = 'none';
+    H.classList.remove('linha'); H.style.display = 'none'; apagarGuias();
     if (cancelou) { limparEmLinha(); refresh(); return; }
     if (o.tipo === 'tamanho' && o.props) post({ type: 'props', props: o.props, rotulo: 'Tamanho' });
     else if (o.tipo === 'mover' && (o.dx || o.dy)) post({ type: 'deslocar', dx: o.dx, dy: o.dy });
@@ -287,13 +395,13 @@
     const lk = segueLink(e);
     if (lk) { e.preventDefault(); e.stopPropagation(); if (lk.origin === location.origin) location.href = lk.href; return; } // Ctrl+click: opens the page in the preview
     e.preventDefault(); e.stopPropagation();
-    pick(e.target);
+    pick(e.target, false, e.shiftKey);
   }, true);
   // right click: selects the element and asks the panel for the command menu
   addEventListener('contextmenu', (e) => {
     if (isUi(e.target) || e.shiftKey) return; // Shift + right click: the browser's own menu
     e.preventDefault(); e.stopPropagation();
-    pick(e.target);
+    if (!(sels.length > 1 && sels.some((x) => x.contains(e.target)))) pick(e.target); // inside the group: keeps the group
     post({ type: 'menu', x: e.clientX, y: e.clientY });
   }, true);
   // keyboard shortcuts pressed in the preview go to the panel (copy, paste, duplicate, delete, undo…)
@@ -307,23 +415,33 @@
   });
   addEventListener('click', () => post({ type: 'menu-close' }), true);
   // Esc: climbs to the enclosing element
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement); else if (e.key === 'Escape') post({ type: 'key', key: 'Escape' }); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && sels.length > 1) pick(selected); else if (e.key === 'Escape' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement); else if (e.key === 'Escape') post({ type: 'key', key: 'Escape' }); });
   let refPend = false;
-  const refresh = () => { if (refPend) return; refPend = true; requestAnimationFrame(() => { refPend = false; box(selected, S); }); };
+  const grupoEl = [];
+  const refresh = () => { if (refPend) return; refPend = true; requestAnimationFrame(() => {
+    refPend = false;
+    if (sels.length > 1) { const u = uniao(sels); Object.assign(S.style, { display: 'block', left: u.left + 'px', top: u.top + 'px', width: u.width + 'px', height: u.height + 'px', outlineStyle: 'dashed' }); }
+    else { S.style.outlineStyle = ''; box(selected, S); }
+    let i = 0;
+    if (sels.length > 1) for (const x of sels) { let d = grupoEl[i++]; if (!d) { d = document.createElement('div'); d.className = '__g'; ui.appendChild(d); grupoEl.push(d); } box(x, d); }
+    for (; i < grupoEl.length; i++) grupoEl[i].style.display = 'none';
+    // arrow keys: guides for a moment after a nudge
+    if (!op && Date.now() < guiasAte && selected) { desenharGuias(candidatos(), uniao(sels)); clearTimeout(guiasT); guiasT = setTimeout(apagarGuias, guiasAte - Date.now() + 50); }
+  }); };
   // while scrolling the hover outline would lag behind: hide it until the mouse moves
   addEventListener('scroll', () => { H.style.display = 'none'; hovAlvo = null; refresh(); }, { capture: true, passive: true }); addEventListener('resize', refresh);
 
   const markSame = (sel) => {
     document.querySelectorAll('.__same').forEach((x) => x.classList.remove('__same'));
     selSel = sel || '';
-    if (sel) try { document.querySelectorAll(sel).forEach((x) => x !== selected && x.classList.add('__same')); } catch {}
+    if (sel) try { document.querySelectorAll(sel).forEach((x) => !sels.includes(x) && x.classList.add('__same')); } catch {}
   };
 
   addEventListener('message', (e) => {
     if (e.origin !== PANEL) return;
     const m = e.data || {};
     if (m.type === 'css') { live.textContent = m.css; limparEmLinha(); requestAnimationFrame(refresh); }
-    if (m.type === 'mode') { selecting = m.selecting; H.style.display = 'none'; if (!selecting && selected) selected.classList.remove('__selmov'); else if (selected && selected !== document.body) selected.classList.add('__selmov'); }
+    if (m.type === 'mode') { selecting = m.selecting; H.style.display = 'none'; if (!selecting) sels.forEach((x) => x.classList.remove('__selmov')); else sels.forEach((x) => x !== document.body && x.classList.add('__selmov')); }
     if (m.type === 'scope') markSame(m.sel);
     if (m.type === 'select') { try { const el = document.querySelector(m.sel); if (el) { el.scrollIntoView({ block: 'center', behavior: m.instant ? 'instant' : 'smooth' }); setTimeout(() => pick(el), m.instant ? 30 : 350); } } catch {} }
     if (m.type === 'up' && selected) { let a = selected; for (let i = 0; i < m.n && a.parentElement && a.parentElement !== document.documentElement; i++) a = a.parentElement; if (a !== selected) pick(a); }
@@ -331,7 +449,8 @@
     if (m.type === 'alvo') { const b = m.x == null ? null : blocoNoPonto(m.x, m.y); if (b) { box(b, H); H.style.outline = '2px solid #ff66d1'; } else { H.style.display = 'none'; H.style.outline = ''; } }
     if (m.type === 'solta') { H.style.display = 'none'; H.style.outline = ''; const b = blocoNoPonto(m.x, m.y); post({ type: 'solta', id: m.id, bloco: b ? blocoInfo(b) : null }); }
     if (m.type === 'lang') lang = m.lang === 'pt' ? 'pt' : 'en';
-    if (m.type === 'deselect') { if (selected) selected.classList.remove('__selmov'); selected = null; S.style.display = 'none'; markSame(''); }
+    if (m.type === 'deselect') { sels.forEach((x) => x.classList.remove('__selmov')); sels = []; selected = null; S.style.display = 'none'; refresh(); markSame(''); }
+    if (m.type === 'guias') guiasAte = Date.now() + 900;
     if (m.type === 'reloadCss') document.querySelectorAll('link[href^="/dreamcraft/components.css"]').forEach((l) => { l.href = '/dreamcraft/components.css?t=' + Date.now(); });
     if (m.type === 'reloadImages') document.querySelectorAll('img[src*="/dreamcraft/art/"]').forEach((i) => { i.src = i.src.replace(/\?.*$/, '') + '?t=' + Date.now(); });
   });

@@ -603,6 +603,20 @@ const posRel = () => (!getProp('position') && (!pick.computed.position || pick.c
 // nudges the chosen element (arrow keys or dragging in the preview)
 function deslocar(dx, dy) {
     snap(); // repeated arrows become a single undo step
+    toFrame({ type: 'guias' }); // the preview shows the alignment guides for a moment
+    // several elements, "only these": each one moves from its own position (its own rule)
+    if (pick.multi && scopeIdx === 2) {
+      for (const it of pick.multi) {
+        let r = findRule(it.sel);
+        if (!r) { r = { sel: it.sel, label: it.label + ' (only this one)', page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); }
+        const pos = r.props.position ?? it.position;
+        const l = num(r.props.left ?? (pos === 'static' ? 0 : it.left)), t = num(r.props.top ?? (pos === 'static' ? 0 : it.top));
+        if (!r.props.position && (!it.position || it.position === 'static')) r.props.position = 'relative';
+        r.props.left = (l + dx) + 'px'; r.props.top = (t + dy) + 'px';
+      }
+      changed(); clearTimeout(renderElT); renderElT = setTimeout(renderEl, 250);
+      return;
+    }
     const pos = getProp('position') ?? pick.computed.position;
     const l = num(getProp('left') ?? (pos === 'static' ? 0 : pick.computed.left)), t = num(getProp('top') ?? (pos === 'static' ? 0 : pick.computed.top));
     const nl = l + dx, nt = t + dy;
@@ -616,6 +630,8 @@ function renderEl() {
       '<li>Hover: the outline shows what will be chosen.</li>' +
       '<li>With the element chosen: <b>drag the handles</b> (right, bottom, corner) to resize it, <b>drag the element</b> to move it, and use the <b>arrow keys</b> to nudge it (Shift = 10 px).</li>' +
       '<li>To keep it in the Library, drag it by the pink name tag.</li>' +
+      '<li><kbd>Shift</kbd> + click adds (or removes) elements to the selection: adjustments apply to all of them and they move together.</li>' +
+      '<li>While moving or resizing, <b>smart guides</b> show alignment with the other elements and the distances; the element snaps to them (hold <kbd>Alt</kbd> to move freely).</li>' +
       '<li>Clicked a small piece? <kbd>Esc</kbd> or the path at the top of the panel picks the enclosing block.</li>' +
       '<li>To open a link: <kbd>Ctrl</kbd> + click, or <b>Browse</b> mode (<kbd>N</kbd>). <kbd>V</kbd> goes back to selecting.</li>' +
       '<li>Right-click on the site: a menu with colors, shadow, copy style…</li></ol></div>';
@@ -628,7 +644,7 @@ function renderEl() {
   const tr = (pick.trilha || []).slice().reverse();
   head.innerHTML = (tr.length ? '<div class="trilha" title="Click to choose the enclosing block">' + tr.map((t, i) => '<button type="button" data-up="' + (tr.length - i) + '">' + esc(t) + '</button>').join('') + '<button type="button" class="eu">' + esc(pick.label.split(' · ')[0]) + '</button></div>' : '') +
     '<h3>' + esc(pick.label) + '</h3><div class="code">' + esc(curSel()) + '</div>' +
-    '<div class="where">' + [['Only this element', 2], ['Everything like this, this page only', 1], ['Everything like this, on every page', 0]].map(([t, i]) =>
+    '<div class="where">' + (pick.multi ? [['Only these ' + pick.multi.length + ' elements', 2], ['Everything like these, this page only', 1], ['Everything like these, on every page', 0]] : [['Only this element', 2], ['Everything like this, this page only', 1], ['Everything like this, on every page', 0]]).map(([t, i]) =>
       '<label><input type="radio" name="scope" value="' + i + '"' + (scopeIdx === i ? ' checked' : '') + '>' + t + '<span class="n">' + (i === 2 ? '' : pick.options[i].n + (i === 0 ? ' on this page + others' : ' on this page')) + '</span></label>').join('') + '</div>' +
     '<div class="row2"><div class="seg" id="media"><button data-m="all" aria-pressed="' + (media === 'all') + '">All screens</button><button data-m="mobile" aria-pressed="' + (media === 'mobile') + '">Phone only</button></div>' +
     '<button class="btn small" id="vc-style" title="Brings color, gradient, border, corners, shadow and font from the object selected in VectorCraft">◆ Style from VectorCraft</button></div><div id="vc-msg"></div>';
