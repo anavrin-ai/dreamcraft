@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=DreamCraft
+GenericName=Website Visual Editor
+GenericName[pt_BR]=Editor visual de sites
+Comment=Design your website by clicking it
+Comment[pt_BR]=Desenhe o seu site clicando nele
+Exec=dreamcraft
+Icon=io.github.anavrin_ai.DreamCraft
+Terminal=false
+Categories=Development;WebDevelopment;
+Keywords=website;design;css;html;editor;visual;
+Keywords[pt_BR]=site;design;css;html;editor;visual;
+StartupNotify=true
+StartupWMClass=io.github.anavrin_ai.DreamCraft

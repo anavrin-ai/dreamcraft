@@ -46,7 +46,10 @@ const readBody = (req, max = 2e6) => new Promise((resolve, reject) => {
 });
 const sh = (cmd, env = {}) => new Promise((resolve) => {
   let out = '';
-  const p = spawn(cmd, { cwd: C.CWD, shell: true, env: { ...process.env, ...env } });
+  // inside the Flatpak the site's build tools live on the computer, not in the sandbox: run them there
+  const p = process.env.FLATPAK_ID
+    ? spawn('flatpak-spawn', ['--host', '--directory=' + C.CWD, ...Object.entries(env).map(([k, v]) => '--env=' + k + '=' + v), 'bash', '-lc', cmd])
+    : spawn(cmd, { cwd: C.CWD, shell: true, env: { ...process.env, ...env } });
   p.stdout.on('data', (c) => { out += c; }); p.stderr.on('data', (c) => { out += c; });
   p.on('close', (code) => resolve({ ok: code === 0, output: out.split('\n').slice(-15).join('\n') }));
 });

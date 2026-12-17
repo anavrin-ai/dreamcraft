@@ -1,0 +1,56 @@
+# Flatpak package of DreamCraft. Build and install it on this computer:
+#   flatpak run org.flatpak.Builder --user --install --force-clean --install-deps-from=flathub \
+#     build-dir packaging/flatpak/io.github.anavrin_ai.DreamCraft.yml
+# Single-file installer for the GitHub release:  see packaging/flatpak/build-bundle.sh
+app-id: io.github.anavrin_ai.DreamCraft
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.node24
+command: dreamcraft
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # fonts from Fontsource and the site's own links
+  - --share=network
+  # websites, .vectorcraft / .figcraft files and the ArtCraft fonts live in your home folder
+  - --filesystem=home
+  # runs the site's build/publish commands and the CraftSuite programs on the computer
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: node
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/node24/install.sh
+  - name: dreamcraft
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/node24/bin
+      build-args:
+        - --share=network
+    build-commands:
+      - npm ci --omit=dev --no-audit --no-fund
+      # only the icon sets DreamCraft uses
+      - rm -rf node_modules/@material-symbols/svg-400/outlined node_modules/@material-symbols/svg-400/sharp
+      - cd node_modules/@fortawesome/fontawesome-free && rm -rf css js scss sprites sprites-full svgs-full webfonts metadata
+      - mkdir -p /app/share/dreamcraft
+      - cp -r *.mjs *.js *.html *.css package.json elements adapters assets example node_modules LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md /app/share/dreamcraft/
+      - install -Dm755 desktop/dreamcraft-window.py /app/bin/dreamcraft
+      - for c in vectorcraft vectorcraft-cli figcraft figcraft-cli; do install -Dm755 packaging/flatpak/host-command /app/bin/$c; done
+      - install -Dm644 desktop/io.github.anavrin_ai.DreamCraft.desktop /app/share/applications/io.github.anavrin_ai.DreamCraft.desktop
+      - install -Dm644 desktop/io.github.anavrin_ai.DreamCraft.metainfo.xml /app/share/metainfo/io.github.anavrin_ai.DreamCraft.metainfo.xml
+      - for s in 16 24 32 48 64 128 256 512; do install -Dm644 assets/app-icon/hicolor/${s}x${s}/apps/dreamcraft.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.anavrin_ai.DreamCraft.png; done
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - node_modules
+          - .git
+          - build-dir
+          - .flatpak-builder
+          - example/.dreamcraft
+          - example/dreamcraft
+          - elementos

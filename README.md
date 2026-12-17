@@ -46,7 +46,7 @@
   <a href="#insert">Insert</a> ·
   <a href="#vectorcraft-and-figcraft">VectorCraft &amp; FigCraft</a> ·
   <a href="#library">Library</a> ·
-  <a href="#get-started">Get started</a> ·
+  <a href="#install-on-linux">Install</a> · <a href="#get-started-from-source">Get started</a> ·
   <a href="#where-it-stands">Status</a> ·
   <a href="#how-its-made">How it's made</a> ·
   <a href="#the-crafting-apps">The Crafting Apps</a> ·
@@ -150,7 +150,30 @@ resizable side panel, and notices in the corner that never switch tabs.
 | Move without snapping | hold `Alt` while dragging |
 | Select / Browse mode | `V` / `N` |
 
-## Get started
+## Install on Linux
+
+Download **DreamCraft.flatpak** from the [latest release](https://github.com/anavrin-ai/dreamcraft/releases/latest)
+and open it: your app store (Discover, GNOME Software…) installs it, together with the GNOME runtime from
+Flathub. Or in a terminal:
+
+```sh
+flatpak install --user DreamCraft.flatpak
+```
+
+DreamCraft then opens in its own window from the applications menu. The first time, choose your website's
+folder, or try the example site; the folder button at the top left switches sites later.
+
+A site with a build step tells DreamCraft how to use it with a `dreamcraft.json` in its folder (paths relative
+to it; the same options as below). Build and publish commands run on your computer, outside the sandbox:
+
+```json
+{ "site": "dist", "source": "src/pages", "public": "public", "build": "npm run build", "publish": "npm run deploy" }
+```
+
+The VectorCraft and FigCraft bridges use the CraftSuite programs installed on your computer.
+To build the Flatpak yourself: `packaging/flatpak/build-bundle.sh`.
+
+## Get started (from source)
 
 You need **Node.js 20 or newer**. For the bridges: VectorCraft and FigCraft installed (their
 `vectorcraft-cli` / `figcraft-cli` on the PATH). Optional: `sharp`, for smaller WebP exports.
@@ -159,6 +182,7 @@ You need **Node.js 20 or newer**. For the bridges: VectorCraft and FigCraft inst
 npm install
 npm run example          # the editor on the bundled example site, at http://127.0.0.1:4777
 npm run example:pt       # the same, with the editor in Portuguese
+python3 desktop/dreamcraft-window.py   # in its own window (needs PyGObject, GTK 4, libadwaita, WebKitGTK 6)
 ```
 
 On your own plain HTML site:

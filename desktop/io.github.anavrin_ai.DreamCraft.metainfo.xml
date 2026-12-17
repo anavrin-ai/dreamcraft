@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.anavrin_ai.DreamCraft</id>
+  <name>DreamCraft</name>
+  <summary>Design your website by clicking it</summary>
+  <summary xml:lang="pt-BR">Desenhe o seu site clicando nele</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer id="io.github.anavrin_ai">
+    <name>Anavrin</name>
+  </developer>
+  <description>
+    <p>A visual editor for websites, made for designers. Open your site, click any element and change its
+      font, colors, spacing, corners and shadow, resize and move it directly, with smart alignment guides.</p>
+    <p xml:lang="pt-BR">Um editor visual de sites, feito para designers. Abra o seu site, clique em qualquer
+      elemento e mude fonte, cores, espaçamento, cantos e sombra, redimensione e mova direto, com linhas-guia
+      de alinhamento.</p>
+    <ul>
+      <li>Insert ready-made blocks and icons, and keep favorite pieces in your Library</li>
+      <li>Select several elements with Shift and adjust them together</li>
+      <li>Works with plain HTML sites and with build tools (Astro and others)</li>
+      <li>Optional live bridges to VectorCraft and FigCraft</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.anavrin_ai.DreamCraft.desktop</launchable>
+  <url type="homepage">https://github.com/anavrin-ai/dreamcraft</url>
+  <url type="bugtracker">https://github.com/anavrin-ai/dreamcraft/issues</url>
+  <content_rating type="oars-1.1"/>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">1024</display_length>
+  </requires>
+  <releases>
+    <release version="0.5.0" date="2026-12-17">
+      <description>
+        <p>DreamCraft opens in its own window and can be installed as a Flatpak.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-12-17">
+      <description>
+        <p>Smart alignment guides and Shift + click multi-selection.</p>
+      </description>
+    </release>
+  </releases>
+</component>

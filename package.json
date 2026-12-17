@@ -1,6 +1,6 @@
 {
   "name": "dreamcraft",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "A visual editor for websites, built for designers, with live bridges to VectorCraft and FigCraft. A community Crafting App.",
   "type": "module",
   "license": "MIT OR Apache-2.0",

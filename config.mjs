@@ -62,7 +62,8 @@ export const REMOVED_FONTS = path.join(process.env.XDG_DATA_HOME || path.join(ho
 // files of the user's library: on this computer only, never in the site
 export const LIBRARY_DIR = path.join(process.env.XDG_DATA_HOME || path.join(home, '.local/share'), 'dreamcraft', 'library');
 // fonts downloaded by the Craft apps (ArtCraft), shared by VectorCraft, FigCraft…
-export const CRAFT_FONTS = path.join(process.env.XDG_DATA_HOME || path.join(home, '.local/share'), 'craft-fonts');
+// (inside the Flatpak XDG_DATA_HOME is the app's own folder, so the real one is used)
+export const CRAFT_FONTS = path.join(process.env.FLATPAK_ID ? path.join(home, '.local/share') : process.env.XDG_DATA_HOME || path.join(home, '.local/share'), 'craft-fonts');
 
 // a .vectorcraft / .figcraft found in the search folders
 export function findFiles(ext) {

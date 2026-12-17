@@ -46,7 +46,7 @@
   <a href="#inserir">Inserir</a> ·
   <a href="#vectorcraft-e-figcraft">VectorCraft e FigCraft</a> ·
   <a href="#biblioteca">Biblioteca</a> ·
-  <a href="#como-começar">Como começar</a> ·
+  <a href="#instalar-no-linux">Instalar</a> · <a href="#como-começar-pelo-código">Como começar</a> ·
   <a href="#em-que-pé-está">Status</a> ·
   <a href="#como-é-feito">Como é feito</a> ·
   <a href="#licença-e-créditos">Licença</a>
@@ -149,7 +149,30 @@ de largura ajustável e avisos no canto que nunca trocam de aba.
 | Mover sem grudar nas guias | segure `Alt` ao arrastar |
 | Modo Selecionar / Navegar | `V` / `N` |
 
-## Como começar
+## Instalar no Linux
+
+Baixe o **DreamCraft.flatpak** da [versão mais recente](https://github.com/anavrin-ai/dreamcraft/releases/latest)
+e abra o arquivo: a loja de apps (Discover, GNOME Software…) instala, junto com o ambiente do GNOME do
+Flathub. Ou no terminal:
+
+```sh
+flatpak install --user DreamCraft.flatpak
+```
+
+O DreamCraft passa a abrir na própria janela, pelo menu de aplicativos. Na primeira vez, escolha a pasta do
+seu site ou experimente o site de exemplo; o botão de pasta no canto superior esquerdo troca de site depois.
+
+Um site com build diz ao DreamCraft como usá-lo num `dreamcraft.json` na pasta dele (caminhos relativos a ela;
+as mesmas opções de abaixo). Os comandos de build e de publicar rodam no computador, fora do isolamento:
+
+```json
+{ "site": "dist", "source": "src/pages", "public": "public", "build": "npm run build", "publish": "npm run deploy" }
+```
+
+As pontes com o VectorCraft e o FigCraft usam os programas da CraftSuite instalados no computador.
+Para montar o Flatpak você mesmo: `packaging/flatpak/build-bundle.sh`.
+
+## Como começar (pelo código)
 
 Precisa do **Node.js 20 ou mais novo**. Para as pontes: VectorCraft e FigCraft instalados (`vectorcraft-cli`
 e `figcraft-cli` no PATH). Opcional: `sharp`, para exportar WebP menores.
@@ -158,6 +181,7 @@ e `figcraft-cli` no PATH). Opcional: `sharp`, para exportar WebP menores.
 npm install
 npm run example          # o editor no site de exemplo, em http://127.0.0.1:4777
 npm run example:pt       # o mesmo, com o editor em português
+python3 desktop/dreamcraft-window.py   # na própria janela (precisa de PyGObject, GTK 4, libadwaita, WebKitGTK 6)
 ```
 
 No seu site de HTML puro:
@@ -174,7 +198,7 @@ node server.mjs --site ./dist --source ./src/pages --public ./public \
 ```
 
 As opções (`--site`, `--source`, `--public`, `--data`, `--elements`, `--art-dir`, `--search`, `--build`,
-`--publish`, `--lang`, `--port`, `--no-open`) estão explicadas no [README em inglês](README.md#get-started)
+`--publish`, `--lang`, `--port`, `--no-open`) estão explicadas no [README em inglês](README.md#get-started-from-source)
 e em `node server.mjs --help`.
 
 **O que o seu site precisa.** Ponha estas linhas por último no `<head>`:

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs a CraftSuite program (vectorcraft-cli, figcraft…) installed on the computer, from inside the Flatpak.
+exec flatpak-spawn --host bash -lc 'exec "$0" "$@"' "$(basename "$0")" "$@"
