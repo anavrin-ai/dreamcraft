@@ -784,8 +784,11 @@ async function svgIcone(n) {
 }
 async function comIcones(html) { for (const m of [...html.matchAll(/\{ic:([a-z0-9_:/-]+)\}/g)]) html = html.replace(m[0], await svgIcone(m[1])); return html; }
 
+// lugar marcado pelo + entre as seções da prévia (vale até escolher outra coisa no site)
+let lugarMais = null;
 function lugares() {
   const out = [], b = pick && pick.bloco, t = pageInfo && pageInfo.texto;
+  if (lugarMais) out.push(lugarMais);
   if (b) { out.push({ md: b.md, onde: 'depois', label: 'Depois de: ' + b.label }); out.push({ md: b.md, onde: 'antes', label: 'Antes de: ' + b.label }); }
   if (t) { out.push({ md: t.ultimo, onde: 'fim', label: 'No fim do texto da página' }); out.push({ md: t.primeiro, onde: 'inicio', label: 'No começo do texto da página' }); }
   return out;
@@ -1883,12 +1886,18 @@ window.addEventListener('message', (e) => {
   if (m.type === 'ready') {
     const css1 = !pageInfo || !pageInfo.css; pageInfo = m; siteVars = m.vars; $('#addr-in').value = m.path;
     $$('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(m.lang.slice(0, 2) === ({ '/': 'pt', '/en/': 'en', '/es/': 'es' })[b.dataset.p])));
-    ocupado(''); pick = null; pushCSS(true); toFrame({ type: 'mode', selecting: modeSel }); renderEl(); renderCores(); renderInserir();
+    ocupado(''); pick = null; lugarMais = null; pushCSS(true); toFrame({ type: 'mode', selecting: modeSel }); renderEl(); renderCores(); renderInserir();
     if (!$('#p-biblioteca').hidden) { if (css1) renderBiblio(); else libOnde(); }
     if (pendingSelect) { toFrame({ type: 'select', sel: pendingSelect.split(',')[0], instant: true }); pendingSelect = null; }
   }
+  if (m.type === 'mais') {
+    lugarMais = { md: m.md, onde: m.onde, label: (m.onde === 'antes' ? 'Antes de: ' : 'Depois de: ') + m.nome + ' (onde está o +)' };
+    insIdx = 0; galFiltro = CATEGORIAS.find((c) => /^(sections|se[cç][oõ]es)$/i.test(c)) || (CATEGORIAS.length ? '' : 'Sections'); // a galeria pode ainda não ter carregado
+    inserirAqui('blocos'); filtrarGaleria();
+    $$('#p-inserir .gal-cats button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.c === galFiltro)));
+  }
   if (m.type === 'pick') {
-    pick = m;
+    pick = m; lugarMais = null;
     // sempre abre no alcance escolhido por último (padrão "Só este"): abrir num ajuste antigo "no site
     // inteiro" fazia o próximo ajuste mudar o site todo sem a pessoa perceber
     scopeIdx = scopePref;

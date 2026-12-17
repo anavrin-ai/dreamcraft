@@ -81,6 +81,8 @@ O editor vem em **inglês** e **português do Brasil** (botão EN / PT na barra 
 - **Linhas-guia.** Ao mover ou redimensionar, linhas vermelhas mostram quando uma borda ou o centro se
   alinha com outros elementos (ou com a tela), com a distância até o vizinho mais perto de cada lado. O
   elemento gruda na guia a 6 px; segure `Alt` para mover livre. As guias também aparecem ao empurrar com as setas.
+- **Seção nova em qualquer lugar.** Passe o mouse na divisa entre dois blocos do texto da página: aparece um
+  **+** rosa. Clique e a aba Inserir abre em Seções, com esse lugar já escolhido.
 - **Barra Alinhar** (no alto da janela). Um elemento alinha dentro do bloco de fora; vários alinham entre si
   (esquerda, centro, direita, em cima, meio, embaixo), e três ou mais podem ser distribuídos com espaços iguais.
 - **Seleção múltipla.** `Shift` + clique soma um elemento à seleção, ou tira. O ajuste vale para o grupo

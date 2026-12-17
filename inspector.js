@@ -15,7 +15,7 @@
   let lang = /(?:^|;\s*)dc-lang=pt/.test(document.cookie) ? 'pt' : 'en';
   const T = (en, pt) => lang === 'pt' ? pt : en;
   const ui = document.createElement('div');
-  ui.innerHTML = '<div id="__h"></div><div id="__s"><span title="' + T('Drag from here to keep it in the Library', 'Arraste daqui para guardar na biblioteca') + '"></span><i data-h="e" title="' + T('Drag to change the width', 'Arraste para mudar a largura') + '"></i><i data-h="s" title="' + T('Drag to change the height', 'Arraste para mudar a altura') + '"></i><i data-h="se" title="' + T('Drag to change width and height', 'Arraste para mudar largura e altura') + '"></i><b></b></div><div id="__m"></div>';
+  ui.innerHTML = '<div id="__h"></div><div id="__s"><span title="' + T('Drag from here to keep it in the Library', 'Arraste daqui para guardar na biblioteca') + '"></span><i data-h="e" title="' + T('Drag to change the width', 'Arraste para mudar a largura') + '"></i><i data-h="s" title="' + T('Drag to change the height', 'Arraste para mudar a altura') + '"></i><i data-h="se" title="' + T('Drag to change width and height', 'Arraste para mudar largura e altura') + '"></i><b></b></div><div id="__m"></div><div id="__ml"></div><button id="__mais" type="button" title="' + T('Add a section here', 'Adicionar uma seção aqui') + '">+</button>';
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
   const st = document.createElement('style');
   st.textContent = '#__h,#__s,#__m{position:fixed;pointer-events:none;box-sizing:border-box;display:none}' +
@@ -32,6 +32,8 @@
     '.__g{position:fixed;pointer-events:none;box-sizing:border-box;outline:2px solid #ff00b7}' +
     '.__gl{position:fixed;pointer-events:none;background:#ff3355;z-index:1}.__gl.v{width:1px}.__gl.h{height:1px}' +
     '.__gd{position:fixed;pointer-events:none;background:#ff3355;color:#fff;font:600 10px/1.5 system-ui,sans-serif;padding:0 4px;border-radius:3px;transform:translate(-50%,-50%);white-space:nowrap}';
+  st.textContent += '#__ml{position:fixed;pointer-events:none;display:none;border-top:2px dashed #ff00b7;height:0}' +
+    '#__mais{position:fixed;display:none;pointer-events:auto;width:28px;height:28px;margin:-14px 0 0 -14px;padding:0;border:0;border-radius:50%;background:#ff00b7;color:#fff;font:700 20px/28px system-ui,sans-serif;text-align:center;cursor:pointer}';
   document.head.appendChild(st);
   document.documentElement.appendChild(ui);
   const H = ui.querySelector('#__h'), S = ui.querySelector('#__s');
@@ -236,6 +238,30 @@
 
   const isUi = (t) => ui.contains(t);
 
+  // ---- + between the sections of the page text: the panel opens the Insert tab with the place marked ----
+  const MAIS = ui.querySelector('#__mais'), ML = ui.querySelector('#__ml');
+  let maisAlvo = null;
+  const blocosTopo = () => { const t = textoDaPagina(); if (!t) return []; return [...document.querySelectorAll('[data-dc]')].filter((x) => !x.parentElement.closest('[data-dc]') && x.dataset.dc.startsWith(t.arquivo + ':') && x.getClientRects().length); };
+  function esconderMais() { maisAlvo = null; MAIS.style.display = ML.style.display = 'none'; }
+  function verMais(x, y) {
+    const bs = blocosTopo(); if (!bs.length) return esconderMais();
+    const rs = bs.map((b) => b.getBoundingClientRect());
+    const esq = Math.min(...rs.map((r) => r.left)), dir = Math.max(...rs.map((r) => r.right));
+    if (x < esq - 40 || x > dir + 40) return esconderMais();
+    const Z = 14; // band around the boundary where the + shows
+    let achou = null;
+    for (let i = 0; i <= bs.length; i++) {
+      const a = rs[i - 1], b = rs[i];
+      const linha = !a ? b.top - 6 : !b ? a.bottom + 6 : (a.bottom + b.top) / 2;
+      const de = (a ? a.bottom : linha - 2 * Z) - Z, ate = (b ? b.top : linha + 2 * Z) + Z;
+      if (y >= de && y <= ate && Math.abs(y - linha) <= Math.max(Z, (ate - de) / 2)) { achou = { linha, md: (a ? bs[i - 1] : bs[i]).dataset.dc, onde: a ? 'depois' : 'antes', nome: label(a ? bs[i - 1] : bs[i]).split(' · ')[0] }; break; }
+    }
+    if (!achou) return esconderMais();
+    maisAlvo = achou;
+    Object.assign(ML.style, { display: 'block', left: esq + 'px', width: (dir - esq) + 'px', top: achou.linha + 'px' });
+    Object.assign(MAIS.style, { display: 'block', left: (esq + dir) / 2 + 'px', top: achou.linha + 'px' });
+  }
+
   // ---- drag to the Library: the element goes with all its properties (computed styles inlined) ----
   const HERDA = ['color', 'font-family', 'font-size', 'font-weight', 'font-style', 'line-height', 'letter-spacing', 'word-spacing', 'text-align', 'text-transform', 'white-space', 'list-style-type'];
   const INICIAL = { 'background-color': 'rgba(0, 0, 0, 0)', 'background-image': 'none', 'box-shadow': 'none', 'text-shadow': 'none', opacity: '1', transform: 'none', filter: 'none', 'backdrop-filter': 'none', 'text-decoration-line': 'none', overflow: 'visible', 'max-width': 'none', 'object-fit': 'fill' };
@@ -417,14 +443,16 @@
   let hovAlvo = null, hovPend = false;
   addEventListener('mousemove', (e) => {
     if (op && op.tipo !== 'quase') return;
+    if (e.target !== MAIS) { if (selecting && !(op && op.tipo !== 'quase') && !arr) verMais(e.clientX, e.clientY); else esconderMais(); }
     hovAlvo = !selecting || isUi(e.target) ? null : (e.target.closest('svg') || e.target);
     if (hovPend) return; hovPend = true;
     requestAnimationFrame(() => { hovPend = false; if (hovAlvo) box(hovAlvo, H); else H.style.display = 'none'; });
   }, true);
-  addEventListener('mouseleave', () => { H.style.display = 'none'; });
+  addEventListener('mouseleave', () => { H.style.display = 'none'; esconderMais(); });
   const segueLink = (e) => (e.ctrlKey || e.metaKey) && e.target.closest && e.target.closest('a[href]');
   for (const ev of ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'submit', 'dblclick']) addEventListener(ev, (e) => { if (selecting && !segueLink(e) && !isUi(e.target)) { e.preventDefault(); e.stopPropagation(); } }, true);
   addEventListener('click', (e) => {
+    if (e.target === MAIS && maisAlvo) { e.preventDefault(); e.stopPropagation(); post({ type: 'mais', md: maisAlvo.md, onde: maisAlvo.onde, nome: maisAlvo.nome }); esconderMais(); return; }
     if ((arr && arr.fim) || engolirClique || isUi(e.target)) { e.preventDefault(); e.stopPropagation(); return; }
     if (!selecting) return;
     const lk = segueLink(e);
@@ -464,7 +492,7 @@
     if (!op && Date.now() < guiasAte && selected) { desenharGuias(candidatos(), uniao(sels)); clearTimeout(guiasT); guiasT = setTimeout(apagarGuias, guiasAte - Date.now() + 50); }
   }); };
   // while scrolling the hover outline would lag behind: hide it until the mouse moves
-  addEventListener('scroll', () => { H.style.display = 'none'; hovAlvo = null; refresh(); }, { capture: true, passive: true }); addEventListener('resize', refresh);
+  addEventListener('scroll', () => { H.style.display = 'none'; hovAlvo = null; esconderMais(); refresh(); }, { capture: true, passive: true }); addEventListener('resize', refresh);
 
   const markSame = (sel) => {
     document.querySelectorAll('.__same').forEach((x) => x.classList.remove('__same'));
