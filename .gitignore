@@ -10,3 +10,4 @@ build-dir/
 *.flatpak
 .pages/
 .flatpak-key.gpg
+__pycache__/

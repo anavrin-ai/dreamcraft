@@ -173,6 +173,13 @@ to it; the same options as below). Build and publish commands run on your comput
 { "site": "dist", "source": "src/pages", "public": "public", "build": "npm run build", "publish": "npm run deploy" }
 ```
 
+A site with its own customized DreamCraft server can have the window open that editor instead; the command
+runs in the site folder on your computer when the address does not answer yet:
+
+```json
+{ "server": "node admin/server.mjs", "url": "http://127.0.0.1:4777/design/" }
+```
+
 The VectorCraft and FigCraft bridges use the CraftSuite programs installed on your computer.
 To build the Flatpak yourself: `packaging/flatpak/build-bundle.sh`. Maintainers publish the repository and
 the installer with `packaging/flatpak/publish.sh`.

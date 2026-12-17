@@ -172,6 +172,13 @@ as mesmas opções de abaixo). Os comandos de build e de publicar rodam no compu
 { "site": "dist", "source": "src/pages", "public": "public", "build": "npm run build", "publish": "npm run deploy" }
 ```
 
+Um site com um servidor do DreamCraft próprio, personalizado, pode fazer a janela abrir esse editor; o comando
+roda na pasta do site, no computador, quando o endereço ainda não responde:
+
+```json
+{ "server": "node admin/server.mjs", "url": "http://127.0.0.1:4777/design/" }
+```
+
 As pontes com o VectorCraft e o FigCraft usam os programas da CraftSuite instalados no computador.
 Para montar o Flatpak você mesmo: `packaging/flatpak/build-bundle.sh`. Quem mantém o projeto publica o
 repositório e o instalador com `packaging/flatpak/publish.sh`.

@@ -6,9 +6,14 @@ editor in a window and stops the server when the window closes. The chosen folde
 ~/.config/dreamcraft/window.json. A site folder may hold a dreamcraft.json with the same options as
 the command line (site, source, public, build, publish, search, elements), paths relative to it.
 
+A site that brings its own DreamCraft server says so instead, and the window shows that editor:
+  { "server": "node admin/server.mjs", "url": "http://127.0.0.1:4777/design/" }
+The command runs in the site folder (on the computer, outside the Flatpak) only when the url does not answer
+yet, and it is left running when the window closes (it should stop by itself).
+
 Run from a clone:  python3 desktop/dreamcraft-window.py   (needs PyGObject, GTK 4, libadwaita, WebKitGTK 6)
 """
-import json, os, shutil, signal, socket, subprocess, sys
+import json, os, shutil, signal, socket, subprocess, sys, urllib.parse
 import gi
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('WebKit', '6.0')
 from gi.repository import Adw, Gio, GLib, Gtk, WebKit
@@ -125,12 +130,15 @@ class Window(Adw.ApplicationWindow):
         self.start(ex)
 
     # ---- the server ----
-    def args_for(self, folder):
-        a = {'site': folder}
+    @staticmethod
+    def read_cfg(folder):
         try:
-            with open(os.path.join(folder, 'dreamcraft.json')) as f: cfg = json.load(f)
-        except FileNotFoundError: cfg = {}
+            with open(os.path.join(folder, 'dreamcraft.json')) as f: return json.load(f)
+        except FileNotFoundError: return {}
         except Exception as e: raise RuntimeError('dreamcraft.json: ' + str(e))
+
+    def args_for(self, folder, cfg):
+        a = {'site': folder}
         for k in OPTS:
             v = cfg.get(k)
             if v is None: continue
@@ -145,7 +153,9 @@ class Window(Adw.ApplicationWindow):
     def start(self, folder):
         self.stop()
         try:
-            a = self.args_for(folder)
+            cfg = self.read_cfg(folder)
+            if cfg.get('server') or cfg.get('url'): return self.start_own(folder, cfg)
+            a = self.args_for(folder, cfg)
             port = free_ports()
         except Exception as e:
             self.welcome(str(e)); return
@@ -159,9 +169,7 @@ class Window(Adw.ApplicationWindow):
             self.welcome(str(e)); return
         add_fd = getattr(GLibUnix, 'fd_add_full', None) if GLibUnix else None
         (add_fd or GLib.unix_fd_add_full)(GLib.PRIORITY_DEFAULT, self.proc.stdout.fileno(), GLib.IOCondition.IN | GLib.IOCondition.HUP, self.on_output, self.proc)
-        self.folder = folder
-        c = load_conf(); c['folder'] = folder; save_conf(c)
-        self.title.set_subtitle(os.path.basename(folder.rstrip('/')) or folder)
+        self.remember(folder)
         url = 'http://127.0.0.1:%d/' % port
         tries = [0]
         def wait():
@@ -179,6 +187,42 @@ class Window(Adw.ApplicationWindow):
             finally: s.close()
             self.wait_id = 0
             self.web.load_uri(url); self.stack.set_visible_child_name('web'); return False
+        self.wait_id = GLib.timeout_add(100, wait)
+
+    def remember(self, folder):
+        self.folder = folder
+        c = load_conf(); c['folder'] = folder; save_conf(c)
+        self.title.set_subtitle(os.path.basename(folder.rstrip('/')) or folder)
+
+    @staticmethod
+    def answers(url):
+        """True when something listens at the url's host and port."""
+        u = urllib.parse.urlsplit(url)
+        s = socket.socket()
+        try:
+            s.settimeout(0.3); s.connect((u.hostname or '127.0.0.1', u.port or 80)); return True
+        except OSError: return False
+        finally: s.close()
+
+    def start_own(self, folder, cfg):
+        """The site's own DreamCraft server: started on the computer if it is not running yet."""
+        url = cfg.get('url') or 'http://127.0.0.1:4777/'
+        if not self.local(url): raise RuntimeError('dreamcraft.json: url must be on 127.0.0.1 or localhost.')
+        self.remember(folder)
+        if not self.answers(url):
+            cmd = cfg.get('server')
+            if not cmd: raise RuntimeError(T('The editor of this site is not running.', 'O editor deste site não está rodando.'))
+            run = ['flatpak-spawn', '--host', '--directory=' + folder, 'bash', '-lc', cmd] if FLATPAK else ['bash', '-lc', cmd]
+            log = open(os.path.join(GLib.get_user_cache_dir(), 'dreamcraft-site-server.log'), 'a')
+            subprocess.Popen(run, cwd=folder, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+        tries = [0]
+        def wait():
+            if self.answers(url):
+                self.wait_id = 0; self.web.load_uri(url); self.stack.set_visible_child_name('web'); return False
+            tries[0] += 1
+            if tries[0] > 300:
+                self.wait_id = 0; self.welcome(T('The editor of this site did not start.', 'O editor deste site não iniciou.')); return False
+            return True
         self.wait_id = GLib.timeout_add(100, wait)
 
     def on_output(self, fd, cond, proc):
