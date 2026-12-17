@@ -1,8 +1,8 @@
 :root {
-  --bg: #141414;
-  --card: #222226;
-  --text: #f4f4f5;
-  --muted: #c4c6cc;
+  --bg: #101117;
+  --card: #232832;
+  --text: #dfe4ec;
+  --muted: #b5bcc7;
   --accent: #ff00b7;
   --accent-2: #ff66d1;
   --gradient: linear-gradient(135deg, #ff00b7 0%, #ff66d1 100%);
