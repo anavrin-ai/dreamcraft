@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <img alt="Status: novo e evoluindo rápido" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-d27d8e?style=flat-square">
-  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-8a5a66?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="Status: novo e evoluindo rápido" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-ff00b7?style=flat-square">
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-b8007f?style=flat-square&logo=nodedotjs&logoColor=white">
   <img alt="Licença: MIT OU Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-555?style=flat-square">
   <img alt="App da comunidade" src="https://img.shields.io/badge/Crafting%20Apps-community%20app-555?style=flat-square">
 </p>
@@ -194,7 +194,7 @@ acima, em inglês e português, no Linux. Ainda falta:
 - **Sem build e sem framework.** Node.js puro no servidor, um arquivo HTML por idioma para o editor, um
   script injetado na prévia. Duas dependências, ambas de ícones.
 - **O app só precisa funcionar; bonito é o site.** Interface plana, neutra e de alto contraste, com um só
-  rosa suave de destaque: sem sombras, brilhos, degradês ou animações no próprio editor.
+  rosa vivo de destaque: sem sombras, brilhos, degradês ou animações no próprio editor.
 - **Os seus arquivos ficam seguros.** Os dois servidores só escutam em `127.0.0.1` e só aceitam mudanças
   da página do próprio editor. As edições de página só tocam linhas inteiras que o DreamCraft reconhece.
   Salvar de uma segunda janela nunca sobrescreve a primeira sem perguntar. Fontes são guardadas, nunca

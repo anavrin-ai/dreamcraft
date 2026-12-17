@@ -3,15 +3,15 @@
   --card: #221b20;
   --text: #f6eef1;
   --muted: #bfb0b7;
-  --accent: #d27d8e;
-  --accent-2: #e6a9b6;
-  --gradient: linear-gradient(135deg, #d27d8e 0%, #e6a9b6 100%);
+  --accent: #ff00b7;
+  --accent-2: #ff66d1;
+  --gradient: linear-gradient(135deg, #ff00b7 0%, #ff66d1 100%);
   --radius: 14px;
   --max: 1040px;
   --border: rgba(255,255,255,.14);
   --ok: #6fae8a;
   --warn: #d1a95c;
-  --info: #e6a9b6;
+  --info: #ff66d1;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, sans-serif; }

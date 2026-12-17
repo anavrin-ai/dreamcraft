@@ -15,8 +15,8 @@
 </p>
 
 <p align="center">
-  <img alt="Status: young and moving fast" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-d27d8e?style=flat-square">
-  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-8a5a66?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="Status: young and moving fast" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-ff00b7?style=flat-square">
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-b8007f?style=flat-square&logo=nodedotjs&logoColor=white">
   <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-555?style=flat-square">
   <img alt="Community app" src="https://img.shields.io/badge/Crafting%20Apps-community%20app-555?style=flat-square">
 </p>
@@ -213,7 +213,7 @@ If something is broken or missing, tell us on Discord or open an issue.
 - **No build step, no framework.** Plain Node.js on the server, one HTML file per language for the editor,
   one script injected into the preview. Two runtime dependencies, both icon sets.
 - **The app only has to work; the site is what should look good.** A flat, neutral, high-contrast
-  interface with one soft rose accent: no shadows, glows, gradients or animations in the editor itself.
+  interface with one pink accent: no shadows, glows, gradients or animations in the editor itself.
 - **Your files are safe.** Both servers listen only on `127.0.0.1` and accept changes only from the
   editor's own page. Page edits touch only whole lines that DreamCraft can identify; blocks it did not
   insert can be styled but never rewritten. Saving from a second window never silently overwrites the

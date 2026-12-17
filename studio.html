@@ -9,11 +9,11 @@
 <style>
 /* DreamCraft: a tool look, flat and high-contrast. No shadows, glows,
    gradients, animations or transforms: the app only has to work; the site is what should look good.
-   Neutral grey, so the panel does not blend with the site in the preview. One soft pink accent, nothing neon. */
+   Neutral grey, so the panel does not blend with the site in the preview. One pink accent (#ff00b7). */
 :root {
   --bg: #0f1012; --panel: #18191c; --panel-2: #222327; --panel-3: #2c2e33; --line: #34363c; --line-2: #4a4d55;
   --text: #f4f4f5; --muted: #c4c6cc; --faint: #9a9da6;
-  --accent: #d27d8e; --accent-bg: #3a1f26; --accent-line: #e6a9b6; --on-accent: #200d12;
+  --accent: #ff00b7; --accent-bg: #4a0f37; --accent-line: #ff66d1; --on-accent: #1d0014;
   --ok: #9cc9ae; --warn: #e2c48a; --err: #e8959a;
   --r: 6px; --h: 32px;
 }
@@ -549,7 +549,7 @@ function backgroundCtls() {
   for (const [t, v] of [['Color', 'color'], ['Gradient', 'grad']]) {
     const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-pressed', String(type === v));
     x.onclick = () => {
-      if (v === 'grad') { const c = parseColor(cur('background-color')); setProps({ 'background-image': 'linear-gradient(135deg, ' + colorOut(c.a ? c.hex : '#d27d8e', 1) + ', #f0c9d1)' }); }
+      if (v === 'grad') { const c = parseColor(cur('background-color')); setProps({ 'background-image': 'linear-gradient(135deg, ' + colorOut(c.a ? c.hex : '#ff00b7', 1) + ', #ff8ad9)' }); }
       else setProps({ 'background-image': 'none' });
       renderEl();
     };
@@ -558,7 +558,7 @@ function backgroundCtls() {
   const out = [row('Type', ['background-image'], [b])];
   if (type === 'art') out.push(el('div', { className: 'hint', textContent: 'This background is a VectorCraft artwork (Art tab). "↺" next to Type removes it.' }));
   else if (type === 'grad') {
-    const gg = g || { angle: 135, c1: parseColor('#d27d8e'), c2: parseColor('#f0c9d1') };
+    const gg = g || { angle: 135, c1: parseColor('#ff00b7'), c2: parseColor('#ff8ad9') };
     const write = (patch) => { Object.assign(gg, patch); setProps({ 'background-image': 'linear-gradient(' + gg.angle + 'deg, ' + colorOut(gg.c1.hex, gg.c1.a) + ', ' + colorOut(gg.c2.hex, gg.c2.a) + ')' }); };
     out.push(colorCtl('Start color', 'background-image', () => colorOut(gg.c1.hex, gg.c1.a), (v) => write({ c1: parseColor(v) })));
     out.push(colorCtl('End color', 'background-image', () => colorOut(gg.c2.hex, gg.c2.a), (v) => write({ c2: parseColor(v) })));
@@ -847,7 +847,7 @@ const GAL_CSS = 'html,body{margin:0!important;padding:0!important;min-height:0!i
   'body::before,body::after{display:none!important}' +
   '.dc-g{display:grid;gap:10px;padding:1px}' +
   '.dc-c{border:1px solid #4a4d55;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--bg,#ffffff)}' +
-  '.dc-c:hover,.dc-c:focus{outline:2px solid #d27d8e;outline-offset:-1px}' +
+  '.dc-c:hover,.dc-c:focus{outline:2px solid #ff00b7;outline-offset:-1px}' +
   '.dc-p{padding:22px 18px;pointer-events:none;overflow:hidden}.dc-z{display:inline-block;vertical-align:top;max-width:' + GAL_W + 'px}.dc-z.largo{display:block;width:' + GAL_W + 'px}.dc-z>*{margin-top:0!important;margin-bottom:0!important}' +
   '.dc-n{background:#222327;color:#f4f4f5;font:600 13px/1.4 system-ui,sans-serif;padding:7px 10px;border-top:1px solid #4a4d55}' +
   '.dc-n span{font-weight:400;color:#c4c6cc;margin-left:6px}' +
@@ -1209,10 +1209,10 @@ function itensMenu() {
     ['Duplicate', duplicarBloco, { atalho: 'Ctrl+D', off: !ins }],
     ['Delete', excluirBloco, { atalho: 'Delete', off: !ins }],
     '-',
-    ['Fill (background)', [swatches('fundo'), ['More options…', () => abrirSecao('Fundo')], ['Gradient…', () => { setProps({ 'background-image': 'linear-gradient(135deg, var(--accent), var(--accent-2, #f0c9d1))' }); abrirSecao('Fundo'); }]]],
+    ['Fill (background)', [swatches('fundo'), ['More options…', () => abrirSecao('Fundo')], ['Gradient…', () => { setProps({ 'background-image': 'linear-gradient(135deg, var(--accent), var(--accent-2, #ff8ad9))' }); abrirSecao('Fundo'); }]]],
     ['Text color', [swatches('texto'), ['More options…', () => abrirSecao('Text')]]],
     ['Stroke (border)', [swatches('borda'), ['No stroke', () => { setProps({ 'border-style': 'none' }); renderEl(); }], ['More options…', () => abrirSecao('Border & corners')]]],
-    ['Shadow', [['Soft', () => { setProps({ 'box-shadow': '0px 8px 24px -10px rgba(0, 0, 0, 0.5)' }); renderEl(); }], ['Strong', () => { setProps({ 'box-shadow': '0px 18px 40px -12px rgba(0, 0, 0, 0.75)' }); renderEl(); }], ['Accent color glow', () => { setProps({ 'box-shadow': '0px 10px 30px -8px ' + (siteVars['--accent'] || '#d27d8e') }); renderEl(); }], ['No shadow', () => { setProps({ 'box-shadow': 'none' }); renderEl(); }], ['More options…', () => abrirSecao('Sombra')]]],
+    ['Shadow', [['Soft', () => { setProps({ 'box-shadow': '0px 8px 24px -10px rgba(0, 0, 0, 0.5)' }); renderEl(); }], ['Strong', () => { setProps({ 'box-shadow': '0px 18px 40px -12px rgba(0, 0, 0, 0.75)' }); renderEl(); }], ['Accent color glow', () => { setProps({ 'box-shadow': '0px 10px 30px -8px ' + (siteVars['--accent'] || '#ff00b7') }); renderEl(); }], ['No shadow', () => { setProps({ 'box-shadow': 'none' }); renderEl(); }], ['More options…', () => abrirSecao('Sombra')]]],
     ['Copy style', copiarEstilo, { atalho: 'Ctrl+Alt+C' }],
     ['Paste style', colarEstilo, { atalho: 'Ctrl+Alt+V', off: !estiloCopiado }],
     ['Style from VectorCraft', () => { showTab('el'); renderEl(); trazerEstilo(); }],
@@ -1592,7 +1592,7 @@ function renderCores() {
     const v = val(k), name = VAR_NAMES[k];
     let r;
     if (/gradient/.test(v)) {
-      const g = parseGradient(v) || { angle: 135, c1: parseColor('#d27d8e'), c2: parseColor('#f0c9d1') };
+      const g = parseGradient(v) || { angle: 135, c1: parseColor('#ff00b7'), c2: parseColor('#ff8ad9') };
       const w = () => setVar(k, 'linear-gradient(' + g.angle + 'deg, ' + colorOut(g.c1.hex, g.c1.a) + ' 0%, ' + colorOut(g.c2.hex, g.c2.a) + ' 100%)');
       const a = el('input', { type: 'color', value: g.c1.hex }), b = el('input', { type: 'color', value: g.c2.hex });
       const an = el('input', { type: 'number', value: g.angle, step: 5, title: 'Angle' });
