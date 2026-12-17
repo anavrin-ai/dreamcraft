@@ -34,6 +34,11 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.6.0" date="2026-12-17">
+      <description>
+        <p>Align bar: align one element inside its block, or several with each other, and distribute them with equal gaps.</p>
+      </description>
+    </release>
     <release version="0.5.2" date="2026-12-17">
       <description>
         <p>A site's own server is started in the background, so closing the window leaves nothing behind.</p>

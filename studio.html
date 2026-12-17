@@ -36,8 +36,8 @@ kbd { font: 12px ui-monospace, monospace; background: var(--panel-3); border: 1p
 .seg button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; height: 28px; padding: 0 10px; border-radius: 4px; color: var(--muted); white-space: nowrap; }
 .seg button:hover { background: var(--panel-2); color: var(--text); }
 .seg button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); outline: 1px solid var(--line-2); }
-.addr { flex: 1; min-width: 140px; max-width: 360px; display: flex; }
-.addr input { flex: 1; height: var(--h); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 0 10px; }
+.addr { flex: 1; min-width: 90px; max-width: 360px; display: flex; }
+.addr input { flex: 1; min-width: 0; width: 100%; height: var(--h); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 0 10px; }
 .addr input:focus { border-color: var(--accent-line); outline: none; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--h); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r); padding: 0 12px; white-space: nowrap; color: var(--text); }
 .btn:hover { background: var(--panel-3); }
@@ -50,7 +50,7 @@ kbd { font: 12px ui-monospace, monospace; background: var(--panel-3); border: 1p
 .spacer { flex: 1; }
 .status { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .status.dirty { color: var(--warn); font-weight: 600; }
-@media (max-width: 1420px) { #devices .lbl, #mode .lbl { display: none; } }
+@media (max-width: 1680px) { #devices .lbl, #mode .lbl { display: none; } }
 @media (max-width: 1100px) { .brand b { display: none; } .addr { max-width: 220px; } }
 
 /* preview area */
@@ -280,6 +280,7 @@ a.btn.lang { text-decoration: none; font-size: 12px; font-weight: 650; color: va
     <form class="addr" id="addr"><input id="addr-in" spellcheck="false" title="Page open in the preview (Enter to go)"></form>
     <div class="seg" id="devices"><button data-w="" aria-pressed="true" title="View as on a computer"><img class="i" src="/api/icon/desktop_windows.svg" alt=""><span class="lbl">Desktop</span></button><button data-w="820" title="View as on a tablet"><img class="i" src="/api/icon/tablet_mac.svg" alt=""><span class="lbl">Tablet</span></button><button data-w="390" title="View as on a phone"><img class="i" src="/api/icon/mobile_2.svg" alt=""><span class="lbl">Phone</span></button></div>
     <div class="seg" id="mode"><button data-m="sel" aria-pressed="true" title="Click the site to choose what to adjust (V)"><img class="i" src="/api/icon/arrow_selector_tool.svg" alt=""><span class="lbl">Select</span></button><button data-m="nav" title="Click links to browse the site (N)"><img class="i" src="/api/icon/near_me.svg" alt=""><span class="lbl">Browse</span></button></div>
+    <div class="seg" id="alinhar" title="Align: one element, inside its enclosing block; several (Shift + click), with each other"><button data-a="esq" title="Align left (Alt+A)" disabled><img class="i" src="/api/icon/align_horizontal_left.svg" alt=""></button><button data-a="ch" title="Center horizontally (Alt+H)" disabled><img class="i" src="/api/icon/align_horizontal_center.svg" alt=""></button><button data-a="dir" title="Align right (Alt+D)" disabled><img class="i" src="/api/icon/align_horizontal_right.svg" alt=""></button><button data-a="topo" title="Align top (Alt+W)" disabled><img class="i" src="/api/icon/align_vertical_top.svg" alt=""></button><button data-a="cv" title="Center vertically (Alt+V)" disabled><img class="i" src="/api/icon/align_vertical_center.svg" alt=""></button><button data-a="base" title="Align bottom (Alt+S)" disabled><img class="i" src="/api/icon/align_vertical_bottom.svg" alt=""></button><button data-a="dh" title="Distribute horizontally, equal gaps (Alt+Shift+H; 3 or more elements)" disabled><img class="i" src="/api/icon/horizontal_distribute.svg" alt=""></button><button data-a="dv" title="Distribute vertically, equal gaps (Alt+Shift+V; 3 or more elements)" disabled><img class="i" src="/api/icon/vertical_distribute.svg" alt=""></button></div>
     <div class="hist"><button class="btn icon" id="undo" title="Undo (Ctrl+Z)" disabled><img class="i" src="/api/icon/undo.svg" alt=""></button><button class="btn icon" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><img class="i" src="/api/icon/redo.svg" alt=""></button></div>
     <span class="spacer"></span>
     <span class="status" id="status">All saved</span>
@@ -605,25 +606,34 @@ function deslocar(dx, dy) {
     snap(); // repeated arrows become a single undo step
     toFrame({ type: 'guias' }); // the preview shows the alignment guides for a moment
     // several elements, "only these": each one moves from its own position (its own rule)
-    if (pick.multi && scopeIdx === 2) {
-      for (const it of pick.multi) {
-        let r = findRule(it.sel);
-        if (!r) { r = { sel: it.sel, label: it.label + ' (only this one)', page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); }
-        const pos = r.props.position ?? it.position;
-        const l = num(r.props.left ?? (pos === 'static' ? 0 : it.left)), t = num(r.props.top ?? (pos === 'static' ? 0 : it.top));
-        if (!r.props.position && (!it.position || it.position === 'static')) r.props.position = 'relative';
-        r.props.left = (l + dx) + 'px'; r.props.top = (t + dy) + 'px';
-      }
-      changed(); clearTimeout(renderElT); renderElT = setTimeout(renderEl, 250);
-      return;
-    }
+    if (pick.multi && scopeIdx === 2) { moverItens(pick.multi.map((it) => ({ ...it, dx, dy }))); return; }
     const pos = getProp('position') ?? pick.computed.position;
     const l = num(getProp('left') ?? (pos === 'static' ? 0 : pick.computed.left)), t = num(getProp('top') ?? (pos === 'static' ? 0 : pick.computed.top));
     const nl = l + dx, nt = t + dy;
     setProps({ ...posRel(), left: nl + 'px', top: nt + 'px' });
     clearTimeout(renderElT); renderElT = setTimeout(renderEl, 250);
   }
+// each item moves dx/dy from its own position, in its own "only this one" rule (align, move the group)
+function moverItens(itens) {
+  for (const it of itens) {
+    if (!it.dx && !it.dy) continue;
+    let r = findRule(it.sel);
+    if (!r) { r = { sel: it.sel, label: it.label + ' (only this one)', page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); }
+    const pos = r.props.position ?? it.position;
+    const l = num(r.props.left ?? (pos === 'static' ? 0 : it.left)), t = num(r.props.top ?? (pos === 'static' ? 0 : it.top));
+    if (!r.props.position && (!it.position || it.position === 'static')) r.props.position = 'relative';
+    r.props.left = (l + it.dx) + 'px'; r.props.top = (t + it.dy) + 'px';
+  }
+  changed(); clearTimeout(renderElT); renderElT = setTimeout(renderEl, 250);
+}
+// Align bar: the preview measures and answers how far each element moves
+function alinhar(modo) { if (pick && pick.tag !== 'body') toFrame({ type: 'alinhar', modo }); }
+function estadoAlinhar() {
+  const n = !pick || pick.tag === 'body' ? 0 : pick.multi ? pick.multi.length : 1;
+  $$('#alinhar button').forEach((b) => { b.disabled = /^d[hv]$/.test(b.dataset.a) ? n < 3 : n < 1; });
+}
 function renderEl() {
+  estadoAlinhar();
   const p = $('#p-el');
   if (!pick) {
     p.innerHTML = '<div class="empty"><b>Click anywhere on the site to adjust it.</b><ol>' +
@@ -1292,6 +1302,7 @@ window.addEventListener('blur', () => setTimeout(() => { if (document.activeElem
 // shortcuts (in the panel or forwarded from the preview)
 function atalho(k, ctrl, shift, alt) {
   k = k.toLowerCase();
+  if (alt && !ctrl && pick) { const m = shift ? { h: 'dh', v: 'dv' }[k] : { a: 'esq', h: 'ch', d: 'dir', w: 'topo', v: 'cv', s: 'base' }[k]; if (m) { alinhar(m); return true; } }
   if (k === 'escape' && !menuEl.hidden) { fecharMenu(); return true; }
   if (ctrl && alt && k === 'c' && pick) { copiarEstilo(); return true; }
   if (ctrl && alt && k === 'v' && pick) { colarEstilo(); return true; }
@@ -1893,6 +1904,7 @@ window.addEventListener('message', (e) => {
   // changed directly in the preview (handles, drag, arrows): becomes an adjustment in the chosen "Where"; Ctrl+Z undoes
   if (m.type === 'props' && pick) { snap(true); setProps(m.props); renderEl(); }
   if (m.type === 'deslocar' && pick) deslocar(m.dx, m.dy);
+  if (m.type === 'alinhado' && pick) { snap(true); toFrame({ type: 'guias' }); if (m.um) deslocar(m.um.dx, m.um.dy); else moverItens(m.itens); }
   if (m.type === 'ordenar') blocoAcao('moveTo', { md: m.md, alvo: m.alvo, onde: m.onde }, 'Block moved.');
   if (m.type === 'menu') abrirMenu(m.x, m.y);
   if (m.type === 'menu-close') fecharMenu();
@@ -1924,6 +1936,7 @@ $$('.tabs button').forEach((b) => b.onclick = () => showTab(b.dataset.t));
   lb.ondragleave = () => { lb.classList.remove('alvo'); clearTimeout(lb._t); lb._t = null; };
   lb.ondrop = (e) => { e.preventDefault(); lb.classList.remove('alvo'); clearTimeout(lb._t); lb._t = null; carregarBiblio().then(() => soltarNoGrupo(null, e)); }; }
 $('#undo').onclick = undo; $('#redo').onclick = redo;
+$$('#alinhar button').forEach((b) => b.onclick = () => alinhar(b.dataset.a));
 
 let versao = 0;
 async function save(forcar) {

@@ -82,6 +82,8 @@ The editor comes in **English** and **Brazilian Portuguese** (EN / PT button in 
 - **Smart guides.** While you move or resize, red lines show when an edge or centre lines up with other
   elements (or the viewport), with the distance to the nearest neighbour on each side. The element snaps
   to a guide within 6 px; hold `Alt` to move freely. The guides also flash after an arrow-key nudge.
+- **Align bar** (top of the window). One element aligns inside its enclosing block; several align with each
+  other (left, center, right, top, middle, bottom), and three or more can be distributed with equal gaps.
 - **Multi-selection.** `Shift` + click adds an element to the selection, or removes it. Every adjustment
   applies to the whole group, and the group moves together, each element from its own position. `Esc` goes
   back to a single element.
@@ -148,6 +150,9 @@ resizable side panel, and notices in the corner that never switch tabs.
 | Nudge | arrow keys (`Shift` = 10 px) |
 | Add to / remove from selection | `Shift` + click |
 | Move without snapping | hold `Alt` while dragging |
+| Align left / center / right | `Alt+A` / `Alt+H` / `Alt+D` |
+| Align top / middle / bottom | `Alt+W` / `Alt+V` / `Alt+S` |
+| Distribute horizontally / vertically | `Alt+Shift+H` / `Alt+Shift+V` |
 | Select / Browse mode | `V` / `N` |
 
 ## Install on Linux

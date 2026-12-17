@@ -179,6 +179,41 @@
     if (viz.c) dist(mx, viz.c.b, mx, r.top, r.top - viz.c.b);
     for (; i < guiasEl.length; i++) guiasEl[i].style.display = 'none';
   }
+  // ---- Align bar: one element aligns inside its enclosing block (content box); several align with each other ----
+  function alinhar(modo) {
+    const els = sels.filter((x) => x !== document.body && x !== document.documentElement && x.isConnected);
+    if (!els.length) return;
+    let ref;
+    if (els.length === 1) {
+      const p = els[0].parentElement; if (!p) return;
+      const q = p.getBoundingClientRect(), c = getComputedStyle(p);
+      ref = { left: q.left + num(c.borderLeftWidth) + num(c.paddingLeft), right: q.right - num(c.borderRightWidth) - num(c.paddingRight),
+        top: q.top + num(c.borderTopWidth) + num(c.paddingTop), bottom: q.bottom - num(c.borderBottomWidth) - num(c.paddingBottom) };
+    } else ref = uniao(els);
+    const rs = els.map((el) => ({ el, q: el.getBoundingClientRect(), dx: 0, dy: 0 }));
+    for (const it of rs) {
+      const q = it.q;
+      if (modo === 'esq') it.dx = ref.left - q.left;
+      else if (modo === 'dir') it.dx = ref.right - q.right;
+      else if (modo === 'ch') it.dx = (ref.left + ref.right) / 2 - (q.left + q.right) / 2;
+      else if (modo === 'topo') it.dy = ref.top - q.top;
+      else if (modo === 'base') it.dy = ref.bottom - q.bottom;
+      else if (modo === 'cv') it.dy = (ref.top + ref.bottom) / 2 - (q.top + q.bottom) / 2;
+    }
+    // distribute: the outer ones stay; the ones in between get equal gaps
+    if ((modo === 'dh' || modo === 'dv') && rs.length >= 3) {
+      const h = modo === 'dh', ini = h ? 'left' : 'top', tam = h ? 'width' : 'height';
+      rs.sort((a, b) => (a.q[ini] + a.q[tam] / 2) - (b.q[ini] + b.q[tam] / 2));
+      const total = rs.reduce((n, it) => n + it.q[tam], 0);
+      const span = (h ? ref.right - ref.left : ref.bottom - ref.top), gap = (span - total) / (rs.length - 1);
+      let pos = h ? ref.left : ref.top;
+      for (const it of rs) { const d = pos - it.q[ini]; if (h) it.dx = d; else it.dy = d; pos += it.q[tam] + gap; }
+    }
+    for (const it of rs) { it.dx = Math.round(it.dx); it.dy = Math.round(it.dy); }
+    if (!rs.some((it) => it.dx || it.dy)) return;
+    if (rs.length === 1) { post({ type: 'alinhado', um: { dx: rs[0].dx, dy: rs[0].dy } }); return; }
+    post({ type: 'alinhado', itens: rs.map((it) => { const c = getComputedStyle(it.el); return { sel: pageSel(oneSel(it.el)), label: label(it.el), position: c.position, left: c.left, top: c.top, dx: it.dx, dy: it.dy }; }) });
+  }
   const apagarGuias = () => guiasEl.forEach((d) => { d.style.display = 'none'; });
   let guiasAte = 0, guiasT = 0;
 
@@ -408,7 +443,7 @@
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (/^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || '')) return;
-    if ((mod && /^[cxvdzys]$/.test(k)) || k === 'delete' || (!mod && !e.altKey && /^[vn]$/.test(k))) {
+    if ((mod && /^[cxvdzys]$/.test(k)) || k === 'delete' || (!mod && !e.altKey && /^[vn]$/.test(k)) || (!mod && e.altKey && /^[adhwsv]$/.test(k))) {
       e.preventDefault();
       post({ type: 'key', key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey });
     }
@@ -451,6 +486,7 @@
     if (m.type === 'lang') lang = m.lang === 'pt' ? 'pt' : 'en';
     if (m.type === 'deselect') { sels.forEach((x) => x.classList.remove('__selmov')); sels = []; selected = null; S.style.display = 'none'; refresh(); markSame(''); }
     if (m.type === 'guias') guiasAte = Date.now() + 900;
+    if (m.type === 'alinhar') alinhar(m.modo);
     if (m.type === 'reloadCss') document.querySelectorAll('link[href^="/dreamcraft/components.css"]').forEach((l) => { l.href = '/dreamcraft/components.css?t=' + Date.now(); });
     if (m.type === 'reloadImages') document.querySelectorAll('img[src*="/dreamcraft/art/"]').forEach((i) => { i.src = i.src.replace(/\?.*$/, '') + '?t=' + Date.now(); });
   });

@@ -81,6 +81,8 @@ O editor vem em **inglês** e **português do Brasil** (botão EN / PT na barra 
 - **Linhas-guia.** Ao mover ou redimensionar, linhas vermelhas mostram quando uma borda ou o centro se
   alinha com outros elementos (ou com a tela), com a distância até o vizinho mais perto de cada lado. O
   elemento gruda na guia a 6 px; segure `Alt` para mover livre. As guias também aparecem ao empurrar com as setas.
+- **Barra Alinhar** (no alto da janela). Um elemento alinha dentro do bloco de fora; vários alinham entre si
+  (esquerda, centro, direita, em cima, meio, embaixo), e três ou mais podem ser distribuídos com espaços iguais.
 - **Seleção múltipla.** `Shift` + clique soma um elemento à seleção, ou tira. O ajuste vale para o grupo
   inteiro, e o grupo se move junto, cada elemento a partir da própria posição. `Esc` volta a um elemento só.
 - **Onde aplicar.** *Só este* (o padrão, lembrado entre sessões), *iguais nesta página* ou *iguais em
@@ -147,6 +149,9 @@ de largura ajustável e avisos no canto que nunca trocam de aba.
 | Empurrar | setas (`Shift` = 10 px) |
 | Somar / tirar da seleção | `Shift` + clique |
 | Mover sem grudar nas guias | segure `Alt` ao arrastar |
+| Alinhar à esquerda / centro / direita | `Alt+A` / `Alt+H` / `Alt+D` |
+| Alinhar em cima / meio / embaixo | `Alt+W` / `Alt+V` / `Alt+S` |
+| Distribuir na horizontal / vertical | `Alt+Shift+H` / `Alt+Shift+V` |
 | Modo Selecionar / Navegar | `V` / `N` |
 
 ## Instalar no Linux
