@@ -1,0 +1,38 @@
+{
+  "name": "dreamcraft",
+  "version": "0.3.0",
+  "description": "A visual editor for websites, built for designers, with live bridges to VectorCraft and FigCraft. A community Crafting App.",
+  "type": "module",
+  "license": "MIT OR Apache-2.0",
+  "bin": {
+    "dreamcraft": "server.mjs"
+  },
+  "scripts": {
+    "example": "node server.mjs --site example --data example/.dreamcraft --art-dir example/art --search example",
+    "example:pt": "node server.mjs --site example --data example/.dreamcraft --art-dir example/art --search example --lang pt-BR"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.0.0",
+    "@material-symbols/svg-400": "^0.51.0"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.34.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "*.mjs",
+    "*.js",
+    "*.html",
+    "*.css",
+    "elements/",
+    "adapters/",
+    "assets/",
+    "example/",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE",
+    "ATTRIBUTION.md"
+  ]
+}

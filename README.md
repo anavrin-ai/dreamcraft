@@ -1,0 +1,253 @@
+<p align="center">
+  <img src="assets/app-icon/hicolor/256x256/apps/dreamcraft.png" width="128" height="128" alt="DreamCraft icon">
+</p>
+
+<h1 align="center">DreamCraft</h1>
+
+<p align="center">
+  <b>Website design for designers; click on a real website and restyle it like an artboard, with live bridges to VectorCraft and FigCraft.</b>
+</p>
+
+<p align="center">
+  A free, open-source visual editor that runs on your computer: pick any element of your site and change
+  its type, colors, spacing, size and position, insert ready-made elements, icons and live components, and
+  keep your own assets in a Library. Every change can be undone. Young, moving fast, and already usable.
+</p>
+
+<p align="center">
+  <img alt="Status: young and moving fast" src="https://img.shields.io/badge/status-young%20and%20moving%20fast-d27d8e?style=flat-square">
+  <img alt="Node.js 20+" src="https://img.shields.io/badge/node-20%2B-8a5a66?style=flat-square&logo=nodedotjs&logoColor=white">
+  <img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-555?style=flat-square">
+  <img alt="Community app" src="https://img.shields.io/badge/Crafting%20Apps-community%20app-555?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+</p>
+
+<p align="center">
+  <a href="README.pt-BR.md">Leia em português</a> ·
+  <a href="https://getartcraft.com/apps">All Crafting Apps</a>
+</p>
+
+<br>
+
+<p align="center">
+  <img src="docs/images/dreamcraft-hero.png" alt="DreamCraft's main window: the example site in the preview, the vertical tab rail, and the Insert tab with the gallery of ready-made elements drawn in the site's own colors" width="100%">
+</p>
+
+> [!NOTE]
+> **DreamCraft is a community app**, made by a designer for designers and offered to the ArtCraft
+> community. It is not made or endorsed by the ArtCraft Team.
+
+<p align="center">
+  <a href="#what-dreamcraft-is">What it is</a> ·
+  <a href="#style">Style</a> ·
+  <a href="#insert">Insert</a> ·
+  <a href="#vectorcraft-and-figcraft">VectorCraft &amp; FigCraft</a> ·
+  <a href="#library">Library</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#where-it-stands">Status</a> ·
+  <a href="#how-its-made">How it's made</a> ·
+  <a href="#the-crafting-apps">The Crafting Apps</a> ·
+  <a href="#license-and-credits">License</a>
+</p>
+
+## What DreamCraft is
+
+People who know Illustrator- or Figma-style tools are often frustrated by website editors. Text editors
+and CMSs write content but don't let you *style*, and describing a visual change in words to a developer,
+or to an AI, rarely comes out the way you pictured it. DreamCraft gives the designer direct manipulation
+back:
+
+- click any element of the real site and change it in a properties panel;
+- see the result at once, at desktop, tablet and phone widths;
+- drag, resize and nudge elements right on the page;
+- bring styles, artwork and components straight from VectorCraft and FigCraft.
+
+It works on any static site: plain HTML, or the output folder of a site generator (Astro, Eleventy,
+Hugo…). **Styling never rewrites your pages**: every style change goes into one generated stylesheet,
+`/dreamcraft/visual.css`, loaded last. Remove that `<link>` and the site looks as it did before.
+
+The editor comes in **English** and **Brazilian Portuguese** (EN / PT button in the top bar).
+
+## Style
+
+- **Select / Browse.** Hovering shows an outline and a click picks the element. `Esc`, or the path at the
+  top of the panel, selects the enclosing block. `Ctrl` + click, or Browse mode (`N`), follows links.
+- **Direct manipulation.** The chosen element gets handles: right edge = width, bottom edge = height,
+  corner = both (images keep their proportions), with live measurements. Drag the element to move it, or
+  nudge it with the arrow keys (`Shift` = 10 px). A block inserted by DreamCraft moves to a new *place* in
+  the page instead, with a line showing where it will land.
+- **Where it applies.** *Only this one* (the default, remembered between sessions), *everything like this
+  on this page*, or *everything like this on every page*. **Phone only** mode applies below 640 px.
+- **Text:** font, size, weight, color with opacity, tracking, leading, alignment, case, italic, underline.
+- **Background:** color, gradient or VectorCraft artwork. Also border and corners, shadow, inner and outer
+  spacing, gap, size and position, max width, opacity, hide.
+- **Advanced (CSS):** free CSS for the chosen element, one property per line.
+- **Colors tab:** the site's `:root` custom properties, as global swatches.
+- **Fonts tab:** the free **Fontsource** catalog (Google Fonts and other open-licensed families), the fonts
+  you already have in the **ArtCraft** apps (previewed from the file on your computer), or your own
+  `.woff2/.woff/.ttf/.otf`. The font file is **copied into the site**, so visitors never call Google. A font
+  you take out is moved to `~/.local/share/dreamcraft/removed-fonts/` when you save, never deleted.
+- **Changes tab:** every adjustment in a list. Click one to jump to the element, `✕` to remove it.
+
+## Insert
+
+- **A gallery of 69 ready-made elements** in 9 categories (buttons, sections, cards, pricing, numbers,
+  lists, notices, content, dividers), drawn live with *your site's* colors, fonts, corners and current
+  adjustments, each at its real size. Search them, filter by category, click to insert or drag onto the page.
+- **The elements are plain files** in `elements/<NN Category>/<NN Name>.html` (the number only sets the
+  order). Copy one, rename it and change the HTML to make your own; the gallery redraws itself as soon as
+  you save. *Open the folder* opens it for you. Use `--elements DIR` to point DreamCraft at your own set.
+- **Icons:** Material Symbols and Font Awesome Free (solid, regular, brands), inlined as SVG. Write
+  `{ic:lock}` or `{ic:fa:solid/heart}` in an element file to place one.
+- After inserting, click the block to edit its texts, links and icon, move it, replace it or remove it.
+  Only blocks inserted by DreamCraft can be rewritten: your own page text is never deleted.
+
+## VectorCraft and FigCraft
+
+- **◆ Style from VectorCraft.** Select an object in VectorCraft and pick an element on the site: its fill,
+  gradient, stroke, corners, shadow and type are applied to the element.
+- **Live art.** Create a new artwork already sized to the chosen element, or link an existing
+  `.vectorcraft` file, as a background or in place of the element (a logo, for example). It is exported
+  again each time you save in VectorCraft. Linked files are only read, never modified.
+- **FigCraft components** picked from a `.figcraft` file stay *live*: saving in FigCraft updates the site.
+  You can also bring the current selection of the open FigCraft window. Auto layout becomes flex.
+
+The bridges use `vectorcraft-cli` and `figcraft-cli`, and need *ArtCraft Launcher › Settings › AI agents*
+to allow agents.
+
+## Library
+
+- Groups you can collapse, comfortable thumbnails, rename by clicking the name.
+- **Drag any element of the site into a group** by its pink name tag: it keeps all its properties.
+  Ready-made elements, icons and images from your computer can go in too.
+- Drag an item onto the page, or double-click it, to insert it.
+- **Stored on your computer only** (`~/.local/share/dreamcraft/library`), never in the site. A file is
+  copied into the site only when you insert it.
+
+**Everywhere:** a right-click menu with the usual design-tool commands (cut, copy, paste, duplicate, fill,
+text color, stroke, shadow presets, copy/paste style, replace, move, hide, hide on phones, clear), a
+resizable side panel, and notices in the corner that never switch tabs.
+
+| Action | Shortcut |
+|---|---|
+| Undo / redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
+| Save | `Ctrl+S` |
+| Duplicate | `Ctrl+D` |
+| Copy / cut / paste block | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` |
+| Copy / paste style | `Ctrl+Alt+C` / `Ctrl+Alt+V` |
+| Delete | `Delete` |
+| Nudge | arrow keys (`Shift` = 10 px) |
+| Select / Browse mode | `V` / `N` |
+
+## Get started
+
+You need **Node.js 20 or newer**. For the bridges: VectorCraft and FigCraft installed (their
+`vectorcraft-cli` / `figcraft-cli` on the PATH). Optional: `sharp`, for smaller WebP exports.
+
+```sh
+npm install
+npm run example          # the editor on the bundled example site, at http://127.0.0.1:4777
+npm run example:pt       # the same, with the editor in Portuguese
+```
+
+On your own plain HTML site:
+
+```sh
+node server.mjs --site ./my-site
+```
+
+On a site with a build step:
+
+```sh
+node server.mjs --site ./dist --source ./src/pages --public ./public \
+  --build "npm run build" --publish "npm run deploy"
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--site DIR` | the website to preview: plain HTML, or the output folder of your build | required |
+| `--source DIR` | the page sources that Insert and Library may edit | `--site` |
+| `--public DIR` | where DreamCraft writes `/dreamcraft/…`; use your public/static folder so the files survive rebuilds | `--site` |
+| `--data DIR` | DreamCraft's own data (adjustments, art and component links) | `.dreamcraft` |
+| `--elements DIR` | the ready-made elements of the Insert tab | `elements/` |
+| `--art-dir DIR` | where new VectorCraft artworks are created | `art` |
+| `--search DIRS` | folders searched for `.vectorcraft` / `.figcraft` files, `:`-separated | Documents, Pictures, Desktop, Downloads |
+| `--build CMD` | rebuilds the site (on open and after Insert changes) | none |
+| `--publish CMD` | publishes the site (the Publish button appears only when this is set) | none |
+| `--lang en\|pt-BR` | editor language | from the browser |
+| `--port N` | editor port; the preview uses N+1 | 4777 |
+| `--no-open` | do not open the browser | |
+
+Every option can also be an environment variable: `DREAMCRAFT_SITE`, `DREAMCRAFT_PORT`, and so on.
+
+**What your site needs.** Put these lines last in `<head>`:
+
+```html
+<link rel="stylesheet" href="/dreamcraft/blocks.css">       <!-- ready-made elements -->
+<link rel="stylesheet" href="/dreamcraft/components.css">   <!-- live FigCraft components -->
+<link rel="stylesheet" href="/dreamcraft/visual.css">       <!-- your adjustments -->
+```
+
+For *this page only* changes, `<html>` also needs `data-page="/current/path/"`.
+
+**Markdown sites.** For Insert to know where blocks go in Markdown pages, add
+`adapters/markdown-positions.mjs` to your Markdown pipeline (a hast plugin; usage at the top of the file).
+It acts only when DreamCraft runs the build (`DREAMCRAFT=1`), so the published site stays clean.
+
+## Where it stands
+
+DreamCraft is used every day on a real multilingual site, where it was born. What works today: everything
+above, in English and Portuguese, on Linux. Not done yet:
+
+- tested mostly on Linux; macOS and Windows should work (plain Node.js) but are not tried regularly;
+- no packaged builds: run it from the source with Node.js;
+- layout tools beyond size and position (flex and grid controls) are still to come.
+
+If something is broken or missing, tell us on Discord or open an issue.
+
+## How it's made
+
+- **No build step, no framework.** Plain Node.js on the server, one HTML file per language for the editor,
+  one script injected into the preview. Two runtime dependencies, both icon sets.
+- **The app only has to work; the site is what should look good.** A flat, neutral, high-contrast
+  interface with one soft rose accent: no shadows, glows, gradients or animations in the editor itself.
+- **Your files are safe.** Both servers listen only on `127.0.0.1` and accept changes only from the
+  editor's own page. Page edits touch only whole lines that DreamCraft can identify; blocks it did not
+  insert can be styled but never rewritten. Saving from a second window never silently overwrites the
+  first. Linked `.vectorcraft` / `.figcraft` files are only read. Fonts are moved aside, never deleted.
+- **Private by default.** No telemetry. The network is used only for the Fontsource catalog, when you open
+  the Fonts tab.
+- **Clean room.** Everything here is original work; no code, icons or artwork are copied from other
+  editors. The rules for contributors and agents are in [AGENTS.md](AGENTS.md).
+
+```
+studio.html (editor, port 4777) ──postMessage── preview of your site (port 4778)
+      │                                             └ inspector.js injected into every page
+      └── server.mjs
+            ├ blocks.mjs            inserts / moves / removes whole-line blocks in the page sources
+            ├ elements.mjs          the ready-made elements (elements/)
+            ├ positions.mjs         marks the top-level blocks of plain HTML pages (data-dc)
+            ├ vectorcraft-bridge    vectorcraft-cli (mcp, convert)
+            ├ figcraft-bridge       figcraft-cli (run, mcp)
+            ├ fonts.mjs             Fontsource catalog + ArtCraft fonts
+            └ library.mjs           ~/.local/share/dreamcraft/library
+```
+
+## The Crafting Apps
+
+DreamCraft is a community app for the **Crafting Apps**, the free, open-source creative tools from the
+[ArtCraft](https://getartcraft.com/) team, and is happiest next to
+[VectorCraft](https://github.com/storytold/vectorcraft) and [FigCraft](https://github.com/storytold/figcraft).
+See [all the Crafting Apps](https://getartcraft.com/apps).
+
+## License and credits
+
+DreamCraft is licensed under either of the [MIT License](LICENSE-MIT) or the
+[Apache License, Version 2.0](LICENSE-APACHE), at your option. Material Symbols is under Apache 2.0, Font
+Awesome Free icons under CC BY 4.0, and Fontsource fonts under their own open licenses (mostly OFL), shown
+in the Fonts tab. Details in [NOTICE](NOTICE) and [ATTRIBUTION.md](ATTRIBUTION.md).
+
+Unless you say otherwise, any contribution you submit is dual-licensed as above, without additional terms.

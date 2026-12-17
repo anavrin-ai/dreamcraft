@@ -1,0 +1,6 @@
+node_modules/
+.dreamcraft/
+example/.dreamcraft/
+example/dreamcraft/
+# local shortcut to a site's own elements folder (a symlink on the author's computer)
+elementos

@@ -1,0 +1,24 @@
+DreamCraft
+Copyright (c) 2026 the DreamCraft contributors.
+Licensed under the MIT License or the Apache License, Version 2.0, at your option
+(LICENSE-MIT, LICENSE-APACHE).
+
+DreamCraft is a community app for the ArtCraft Crafting Apps. It is not made or endorsed by the
+ArtCraft Team. VectorCraft, FigCraft and ArtCraft are names of the ArtCraft Team; this repository
+contains none of their logos, artwork or code, and talks to their apps only through the public
+command-line tools (vectorcraft-cli, figcraft-cli) and MCP servers they ship.
+
+Third-party material
+
+DreamCraft bundles no third-party code. It installs these packages from npm and serves their
+files to the editor; the per-file details (author, source, license) are in ATTRIBUTION.md.
+
+- Material Symbols (@material-symbols/svg-400), icons by Google, Apache License 2.0.
+- Font Awesome Free (@fortawesome/fontawesome-free), by Fonticons, Inc.: icons CC BY 4.0,
+  fonts SIL OFL 1.1, code MIT. Every Font Awesome icon inserted into a page keeps its license
+  comment inside the SVG.
+- sharp (optional), Apache License 2.0, used only to make smaller WebP exports.
+
+Fonts added in the Fonts tab are downloaded at the user's request from Fontsource
+(api.fontsource.org) or copied from the user's own ArtCraft fonts folder, and keep their own
+open licenses (mostly SIL OFL 1.1), shown next to each family.

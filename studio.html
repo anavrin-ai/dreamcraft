@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DreamCraft</title>
+<link rel="icon" href="/favicon.png">
+<link rel="icon" href="data:,">
+<style>
+/* DreamCraft: a tool look, flat and high-contrast. No shadows, glows,
+   gradients, animations or transforms: the app only has to work; the site is what should look good.
+   Neutral grey, so the panel does not blend with the site in the preview. One soft pink accent, nothing neon. */
+:root {
+  --bg: #0f1012; --panel: #18191c; --panel-2: #222327; --panel-3: #2c2e33; --line: #34363c; --line-2: #4a4d55;
+  --text: #f4f4f5; --muted: #c4c6cc; --faint: #9a9da6;
+  --accent: #d27d8e; --accent-bg: #3a1f26; --accent-line: #e6a9b6; --on-accent: #200d12;
+  --ok: #9cc9ae; --warn: #e2c48a; --err: #e8959a;
+  --r: 6px; --h: 32px;
+}
+* { box-sizing: border-box; }
+*, *::before, *::after { transition: none !important; animation: none !important; box-shadow: none !important; text-shadow: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+img.i { width: 18px; height: 18px; filter: invert(1); flex: none; pointer-events: none; }
+kbd { font: 12px ui-monospace, monospace; background: var(--panel-3); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 5px; color: var(--text); }
+.app { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: nowrap; overflow-x: auto; }
+.brand { font-weight: 700; font-size: 15px; margin-right: 4px; white-space: nowrap; }
+.brand b { color: var(--accent); }
+.seg { display: inline-flex; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 2px; gap: 2px; }
+.seg button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; height: 28px; padding: 0 10px; border-radius: 4px; color: var(--muted); white-space: nowrap; }
+.seg button:hover { background: var(--panel-2); color: var(--text); }
+.seg button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); outline: 1px solid var(--line-2); }
+.addr { flex: 1; min-width: 140px; max-width: 360px; display: flex; }
+.addr input { flex: 1; height: var(--h); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 0 10px; }
+.addr input:focus { border-color: var(--accent-line); outline: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--h); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r); padding: 0 12px; white-space: nowrap; color: var(--text); }
+.btn:hover { background: var(--panel-3); }
+.btn:disabled { opacity: .4; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn.primary:hover { background: var(--accent-line); }
+.btn.small { height: 28px; padding: 0 9px; font-size: 13px; }
+.btn.icon { width: var(--h); padding: 0; }
+.hist { display: flex; gap: 4px; flex: none; }
+.spacer { flex: 1; }
+.status { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.status.dirty { color: var(--warn); font-weight: 600; }
+@media (max-width: 1420px) { #devices .lbl, #mode .lbl { display: none; } }
+@media (max-width: 1100px) { .brand b { display: none; } .addr { max-width: 220px; } }
+
+/* preview area */
+.work { display: grid; grid-template-columns: 1fr var(--side, 440px); min-height: 0; }
+.stage { position: relative; overflow: auto; display: flex; justify-content: center; background: #08090a; padding: 12px; }
+.stage iframe { border: 1px solid var(--line); background: #fff; height: 100%; width: 100%; border-radius: 4px; }
+.loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 10; font-size: 16px; color: var(--muted); }
+.loading[hidden] { display: none; }
+.ocupado { position: absolute; top: 20px; left: 50%; translate: -50% 0; z-index: 6; background: var(--panel-3); border: 1px solid var(--line-2); color: var(--text); padding: 6px 14px; border-radius: 99px; font-size: 13px; pointer-events: none; }
+.ocupado[hidden] { display: none; }
+.stage-soltar { position: fixed; z-index: 40; outline: 2px dashed var(--accent-line); outline-offset: -10px; border-radius: 4px; }
+.stage-soltar[hidden] { display: none; }
+
+/* notices (in the corner, never switching tabs) */
+.toasts { position: fixed; left: 16px; bottom: 16px; z-index: 70; display: grid; gap: 8px; max-width: min(460px, calc(100vw - 32px)); }
+.toast { display: flex; gap: 10px; align-items: flex-start; background: var(--panel-3); border: 1px solid var(--line-2); border-left: 4px solid var(--ok); border-radius: var(--r); padding: 10px 12px; font-size: 13.5px; white-space: pre-wrap; color: var(--text); }
+.toast.err { border-left-color: var(--err); }
+.toast .t { flex: 1; min-width: 0; }
+.toast .acts { display: flex; gap: 6px; margin-top: 8px; }
+.toast .x { background: none; border: 0; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 2px; }
+.toast .x:hover { color: var(--text); }
+
+/* panel: tab bar + content */
+.side { position: relative; background: var(--panel); border-left: 1px solid var(--line); display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
+.grip { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 5; }
+.grip:hover, .grip.on { background: var(--accent); width: 3px; left: -2px; }
+.tabs { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; background: var(--bg); border-right: 1px solid var(--line); overflow-y: auto; }
+.tabs button { display: grid; justify-items: center; gap: 3px; background: none; border: 0; border-radius: var(--r); padding: 9px 2px 7px; color: var(--muted); font-size: 12px; line-height: 1.2; }
+.tabs button img.i { width: 22px; height: 22px; }
+.tabs button:hover { background: var(--panel-2); color: var(--text); }
+.tabs button[aria-selected="true"] { background: var(--accent-bg); color: #fff; outline: 1px solid var(--accent); }
+.tabs button.alvo { background: var(--accent-bg); }
+.pane { grid-column: 2; grid-row: 1; overflow: auto; padding: 0 0 40px; overscroll-behavior: contain; }
+.pane[hidden] { display: none; }
+.pane[data-titulo]::before { content: attr(data-titulo); display: block; padding: 16px 16px 4px; font-size: 16px; font-weight: 700; }
+
+/* panel content */
+.hint { color: var(--muted); font-size: 13px; padding: 8px 16px; line-height: 1.5; }
+.empty { padding: 36px 22px; color: var(--muted); line-height: 1.7; font-size: 14px; }
+.empty b { color: var(--text); }
+.empty ol { margin: 10px 0 0; padding-left: 20px; }
+.msg { margin: 10px 16px; padding: 9px 12px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
+.msg.err { background: #3a1519; border-color: #7a2a31; color: #ffd4d7; }
+.msg.ok { background: #1f2a24; border-color: #4f6b5a; color: #dcebe2; }
+.sel-head { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.sel-head h3 { margin: 0 0 4px; font-size: 16px; }
+.sel-head .code { color: var(--faint); font: 12px/1.35 ui-monospace, monospace; word-break: break-all; }
+.trilha { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 2px; }
+.trilha button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; font-size: 12px; color: var(--muted); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trilha button:hover { color: var(--text); border-color: var(--line-2); }
+.trilha button.eu { color: var(--text); border-color: var(--accent); background: var(--accent-bg); cursor: default; }
+.where { display: grid; gap: 2px; margin-top: 10px; }
+.where label { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+.where label:hover { background: var(--panel-2); }
+.where label:has(input:checked) { background: var(--accent-bg); border-color: var(--accent); }
+.where input, .lugar input { accent-color: var(--accent); margin: 0; }
+.where .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+.row2 { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+details.sec { border-bottom: 1px solid var(--line); }
+details.sec > summary { list-style: none; cursor: pointer; padding: 12px 16px; font-weight: 650; display: flex; align-items: center; gap: 8px; user-select: none; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::before { content: "▸"; color: var(--muted); width: 10px; font-size: 12px; }
+details.sec[open] > summary::before { content: "▾"; }
+details.sec > summary:hover { background: var(--panel-2); }
+details.sec > summary .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); display: none; }
+details.sec.changed > summary .dot { display: inline-block; }
+.ctrls { padding: 2px 16px 16px; display: grid; gap: 10px; }
+.c { display: grid; grid-template-columns: 110px 1fr 20px; gap: 10px; align-items: center; }
+.c > span:first-child { color: var(--muted); font-size: 13px; line-height: 1.25; }
+.c .inp { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.c input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.c input[type=number], .c input[type=text], .c select { height: 30px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 7px; min-width: 0; }
+.c input[type=number] { width: 64px; }
+.c select { flex: 1; }
+.c input[type=color] { width: 36px; height: 30px; padding: 0 2px; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg); flex: none; cursor: pointer; }
+.c input.hex { width: 80px; font: 12.5px ui-monospace, monospace; }
+.c .alpha { width: 58px; flex: none; }
+.c .reset { background: none; border: 0; color: var(--muted); padding: 0; font-size: 16px; visibility: hidden; }
+.c .reset:hover { color: var(--text); }
+.c.set .reset { visibility: visible; }
+.c.set > span:first-child { color: var(--text); font-weight: 600; }
+.c.set > span:first-child::after { content: " •"; color: var(--accent); }
+.c .unit { color: var(--muted); font-size: 12px; }
+.c input:focus, .c select:focus, .form input:focus, .form select:focus, .pad input:focus, .pad select:focus, .edit input:focus, .edit textarea:focus, .icsearch input:focus, .lib-busca:focus, .adv textarea:focus { border-color: var(--accent-line); outline: none; }
+.bset { display: flex; gap: 2px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 2px; flex: 1; }
+.bset button { flex: 1; background: none; border: 0; padding: 4px 6px; border-radius: 3px; color: var(--muted); font-size: 13px; }
+.bset button:hover { color: var(--text); background: var(--panel-2); }
+.bset button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); outline: 1px solid var(--line-2); }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.list li .grow { flex: 1; min-width: 0; }
+.list li .sub { color: var(--faint); font: 12px ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list li .x { background: none; border: 0; color: var(--muted); font-size: 16px; }
+.list li .x:hover { color: var(--err); }
+.list li.click { cursor: pointer; }
+.list li.click:hover { background: var(--panel-2); }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--panel-3); color: var(--muted); border: 1px solid var(--line-2); }
+.art { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.art .thumb { height: 100px; border-radius: 4px; background: #2a2b30; display: grid; place-items: center; overflow: hidden; }
+.art .thumb img { max-width: 100%; max-height: 100%; }
+.art .name { font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.art .file { color: var(--faint); font-size: 12px; word-break: break-all; }
+.art .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.form, .pad { padding: 14px 16px; display: grid; gap: 10px; }
+.form { border-bottom: 1px solid var(--line); }
+.pad { padding-top: 0; }
+.form h4 { margin: 0; font-size: 14px; }
+.form input, .form select, .pad select, .pad .fsearch, .pad .ftexto { height: var(--h); background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 9px; width: 100%; }
+.form .two { display: flex; gap: 8px; }
+.fp { font-size: 21px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pad .bset { flex-wrap: wrap; }
+.pad .bset button { flex: 1 0 auto; white-space: nowrap; }
+
+/* Inserir */
+.lugar { display: grid; gap: 2px; padding: 10px 16px 12px; border-bottom: 1px solid var(--line); }
+.lugar h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 650; }
+.lugar label { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; cursor: pointer; border: 1px solid transparent; }
+.lugar label:hover { background: var(--panel-2); }
+.lugar label:has(input:checked) { background: var(--accent-bg); border-color: var(--accent); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; padding: 2px 16px 12px; }
+.tile { text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: grid; gap: 4px; align-content: start; }
+.tile:hover { border-color: var(--accent); background: var(--panel-3); }
+.tile b { font-size: 13.5px; display: flex; gap: 8px; align-items: center; }
+.tile b img { width: 18px; height: 18px; filter: invert(1); }
+.tile span { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.icsearch { display: flex; gap: 8px; padding: 0 16px 8px; flex-wrap: wrap; }
+.icsearch input { flex: 1 1 160px; height: var(--h); background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 9px; min-width: 0; }
+.icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; padding: 0 16px 10px; }
+.icgrid button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; aspect-ratio: 1; display: grid; place-items: center; padding: 0; }
+.icgrid button:hover { border-color: var(--accent); background: var(--panel-3); }
+.icgrid img { width: 24px; height: 24px; filter: invert(1); }
+.icmore { color: var(--muted); font-size: 12px; padding: 0 16px 10px; }
+.fcgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px; padding: 2px 16px 12px; }
+.fcgrid button { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r); padding: 6px; display: grid; gap: 5px; text-align: left; }
+.fcgrid button:hover { border-color: var(--accent); }
+.fcgrid .th { height: 80px; border-radius: 4px; background: #2a2b30; display: grid; place-items: center; overflow: hidden; }
+.fcgrid .th img { max-width: 100%; max-height: 100%; }
+.fcgrid small { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blk { margin-top: 12px; padding: 10px; border-radius: var(--r); background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 8px; }
+.blk .t { font-size: 13px; color: var(--muted); }
+.blk .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.edit { padding: 12px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+.edit label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.edit input, .edit textarea { background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 6px 9px; width: 100%; font: inherit; color: var(--text); }
+.edit textarea { min-height: 56px; resize: vertical; }
+.edit .ic { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.edit .ic img { width: 22px; height: 22px; filter: invert(1); }
+.adv textarea { width: 100%; min-height: 120px; background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 7px 9px; font: 12.5px/1.5 ui-monospace, monospace; color: var(--text); resize: vertical; }
+
+.gal-topo { display: grid; gap: 8px; margin-bottom: 10px; }
+.gal-busca { height: var(--h); background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 9px; width: 100%; }
+.gal-cats { display: flex; flex-wrap: wrap; gap: 4px; }
+.gal-cats button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; font-size: 12.5px; color: var(--muted); }
+.gal-cats button span { color: var(--faint); }
+.gal-cats button:hover { color: var(--text); border-color: var(--line-2); }
+.gal-cats button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: #fff; }
+.gal-cats button[aria-pressed="true"] span { color: #fff; }
+iframe.galeria { display: block; width: 100%; border: 0; height: 400px; background: #18191c; }
+/* right-click menu */
+.ctx { position: fixed; z-index: 50; font-size: 13.5px; }
+.ctx[hidden] { display: none; }
+.ctx-list { background: var(--panel-2); border: 1px solid var(--line-2); border-radius: var(--r); padding: 4px; min-width: 250px; }
+.ctx-title { padding: 5px 10px 7px; color: var(--muted); font-size: 12px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--line); margin-bottom: 3px; }
+.ctx-item { position: relative; display: flex; align-items: center; gap: 18px; justify-content: space-between; padding: 5px 10px; border-radius: 4px; cursor: default; white-space: nowrap; }
+.ctx-item:hover { background: var(--accent); color: var(--on-accent); }
+.ctx-item:hover kbd, .ctx-item:hover i, .ctx-item:hover b { color: var(--on-accent); }
+.ctx-item.off { color: #6d7079; pointer-events: none; }
+.ctx-item i { color: var(--muted); font-style: normal; font-size: 12px; }
+.ctx-item kbd { background: none; border: 0; color: var(--muted); font-size: 12px; }
+.ctx-item b { color: var(--muted); font-weight: 400; }
+.ctx-item.sub > .ctx-list { display: none; position: absolute; left: calc(100% - 2px); top: -5px; max-height: 70vh; overflow: auto; color: var(--text); }
+.ctx-item.sub:hover > .ctx-list { display: block; }
+.ctx.esq .ctx-item.sub > .ctx-list { left: auto; right: calc(100% - 2px); }
+.ctx-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+.ctx-free { padding: 6px 8px; }
+.sws { display: grid; grid-template-columns: repeat(7, 22px); gap: 5px; }
+.sw { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,.35); padding: 0; }
+.sw:hover { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* Biblioteca */
+.lib-top { display: flex; gap: 6px; padding: 8px 16px 6px; align-items: center; }
+.lib-busca { flex: 1; min-width: 0; height: var(--h); background: var(--bg); border: 1px solid var(--line-2); border-radius: 4px; padding: 0 9px; color: var(--text); font: inherit; }
+.lib-onde { padding: 2px 16px 8px; font-size: 12.5px; color: var(--muted); }
+.lib-onde b { color: var(--text); font-weight: 600; }
+.lib-grupo { margin: 0 10px 6px; border-radius: var(--r); border: 1px solid transparent; }
+.lib-grupo.alvo { border-color: var(--accent); background: var(--accent-bg); }
+.lib-cab { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 2px; background: var(--panel); }
+.lib-seta { width: 28px; height: 28px; display: grid; place-items: center; border: 0; background: none; border-radius: 4px; padding: 0; flex: none; }
+.lib-seta:hover { background: var(--panel-2); }
+.lib-seta img.i { width: 20px; height: 20px; }
+.lib-grupo.aberto .lib-seta img.i { rotate: 90deg; }
+.lib-gnome { font-weight: 650; font-size: 14px; cursor: text; padding: 2px 4px; border-radius: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-gnome:hover { background: var(--panel-2); }
+.lib-n { font-size: 12px; color: var(--muted); background: var(--panel-3); border-radius: 20px; padding: 0 7px; }
+.lib-gbtn { margin-left: auto; border: 0; background: none; color: var(--muted); border-radius: 4px; height: 28px; min-width: 28px; padding: 0 6px; display: grid; place-items: center; font-size: 12.5px; }
+.lib-gbtn + .lib-gbtn { margin-left: 0; }
+.lib-gbtn img.i { width: 17px; height: 17px; }
+.lib-gbtn:hover { background: var(--panel-2); color: var(--text); }
+.lib-gbtn.conf { background: #7a2a31; color: #fff; }
+.lib-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding: 6px 8px 12px; }
+.lib-item { display: grid; gap: 6px; padding: 6px; border-radius: var(--r); border: 1px solid transparent; cursor: grab; outline: none; }
+.lib-item:hover { background: var(--panel-2); }
+.lib-item.sel, .lib-item:focus-visible { border-color: var(--accent); background: var(--accent-bg); }
+.lib-item.antes { border-left: 3px solid var(--cyan); }
+.lib-item.arrastando { opacity: .4; }
+.lib-th { position: relative; aspect-ratio: 3 / 2; border-radius: 4px; overflow: hidden; display: grid; place-items: center; background: #2a2b30; border: 1px solid var(--line); }
+.lib-th img { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; }
+.lib-th span { font-size: 12px; color: var(--muted); }
+.lib-mini { position: absolute; left: 0; top: 0; width: 520px; height: 347px; border: 0; transform-origin: 0 0; pointer-events: none; }
+.lib-inome { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 3px; border-radius: 4px; cursor: text; }
+.lib-inome:hover { background: var(--panel-2); color: var(--text); }
+.lib-ren { width: 100%; background: var(--bg); border: 1px solid var(--accent); border-radius: 4px; padding: 3px 6px; color: var(--text); font: inherit; font-size: 13px; outline: none; }
+.lib-cab .lib-ren { font-weight: 650; font-size: 14px; }
+.lib-vazio { grid-column: 1 / -1; border: 1px dashed var(--line-2); border-radius: var(--r); padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+.lib-dica { padding: 18px 20px; font-size: 13px; }
+.lib-fantasma { position: fixed; z-index: 60; pointer-events: none; translate: 12px 10px; background: var(--panel-3); border: 1px solid var(--line-2); color: var(--text); padding: 6px 10px; border-radius: var(--r); font-size: 12.5px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-fantasma[hidden] { display: none; }
+.lib-fantasma.ok { border-color: var(--accent); }
+.brand .logo { width: 22px; height: 22px; border-radius: 5px; vertical-align: -5px; margin-right: 6px; }
+a.btn.lang { text-decoration: none; font-size: 12px; font-weight: 650; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="brand"><img src="/favicon.png" alt="" class="logo">Dream<b>Craft</b></span>
+    <form class="addr" id="addr"><input id="addr-in" spellcheck="false" title="Page open in the preview (Enter to go)"></form>
+    <div class="seg" id="devices"><button data-w="" aria-pressed="true" title="View as on a computer"><img class="i" src="/api/icon/desktop_windows.svg" alt=""><span class="lbl">Desktop</span></button><button data-w="820" title="View as on a tablet"><img class="i" src="/api/icon/tablet_mac.svg" alt=""><span class="lbl">Tablet</span></button><button data-w="390" title="View as on a phone"><img class="i" src="/api/icon/mobile_2.svg" alt=""><span class="lbl">Phone</span></button></div>
+    <div class="seg" id="mode"><button data-m="sel" aria-pressed="true" title="Click the site to choose what to adjust (V)"><img class="i" src="/api/icon/arrow_selector_tool.svg" alt=""><span class="lbl">Select</span></button><button data-m="nav" title="Click links to browse the site (N)"><img class="i" src="/api/icon/near_me.svg" alt=""><span class="lbl">Browse</span></button></div>
+    <div class="hist"><button class="btn icon" id="undo" title="Undo (Ctrl+Z)" disabled><img class="i" src="/api/icon/undo.svg" alt=""></button><button class="btn icon" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><img class="i" src="/api/icon/redo.svg" alt=""></button></div>
+    <span class="spacer"></span>
+    <span class="status" id="status">All saved</span>
+    <a class="btn lang" id="lang" href="/?lang=pt-BR" title="Usar o editor em português">PT</a>
+    <button class="btn" id="save" title="Save (Ctrl+S)">Save</button>
+    <button class="btn primary" id="publish" title="Saves and publishes the site (--publish command)">Publish</button>
+  </div>
+  <div class="work">
+    <div class="stage" id="stage"><div class="ocupado" id="ocupado" hidden></div><iframe id="frame" title="Site preview"></iframe></div>
+    <aside class="side">
+      <div class="grip" id="grip" title="Drag to change the panel width (double-click: back to normal)"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-t="biblioteca" title="Your assets: drag here to keep, drag onto the page to use"><img class="i" src="/api/icon/photo_library.svg" alt=""><span>Library</span></button>
+        <button role="tab" data-t="el" title="Adjust what you clicked on the site" aria-selected="true"><img class="i" src="/api/icon/ads_click.svg" alt=""><span>Element</span></button>
+        <button role="tab" data-t="inserir" title="Buttons, cards, icons and FigCraft components"><img class="i" src="/api/icon/add_box.svg" alt=""><span>Insert</span></button>
+        <button role="tab" data-t="cores" title="Colors and sizes of the whole site"><img class="i" src="/api/icon/palette.svg" alt=""><span>Colors</span></button>
+        <button role="tab" data-t="fontes" title="Fonts from ArtCraft and the free catalog"><img class="i" src="/api/icon/text_fields.svg" alt=""><span>Fonts</span></button>
+        <button role="tab" data-t="artes" title="VectorCraft artwork"><img class="i" src="/api/icon/draw.svg" alt=""><span>Art</span></button>
+        <button role="tab" data-t="ajustes" title="Everything you changed"><img class="i" src="/api/icon/history.svg" alt=""><span>Changes</span></button>
+      </div>
+      <div class="pane" id="p-biblioteca" data-titulo="Library" hidden></div>
+      <div class="pane" id="p-el"></div>
+      <div class="pane" id="p-inserir" data-titulo="Insert" hidden></div>
+      <div class="pane" id="p-cores" data-titulo="Site colors" hidden></div>
+      <div class="pane" id="p-fontes" data-titulo="Fonts" hidden></div>
+      <div class="pane" id="p-artes" data-titulo="VectorCraft artwork" hidden></div>
+      <div class="pane" id="p-ajustes" data-titulo="Your changes" hidden></div>
+    </aside>
+  </div>
+</div>
+<div class="loading" id="loading">Preparing the site preview…</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// a discreet notice over the preview while it is built or reloaded
+let ocupadoT = null;
+function ocupado(t) {
+  const o = document.getElementById('ocupado'); if (!o) return;
+  clearTimeout(ocupadoT);
+  if (t) { o.textContent = t; o.hidden = false; ocupadoT = setTimeout(() => { o.hidden = true; }, 20000); } else o.hidden = true;
+}
+const api = async (url, body, opts = {}) => {
+  if (/^\/api\/blocks\/(?!read)/.test(url)) ocupado('Applying and updating the preview…');
+  const r = await fetch(url, body === undefined ? {} : { method: 'POST', headers: opts.headers || { 'content-type': 'application/json' }, body: opts.raw ? body : JSON.stringify(body) }).catch(() => { ocupado(''); throw new Error('DreamCraft did not answer. If you closed it, start it again.'); });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { ocupado(''); throw new Error(j.error || 'Erro ' + r.status); }
+  return j;
+};
+
+// ---------------- estado ----------------
+let model = { vars: {}, rules: [], fonts: [] };
+let artes = {};
+let PREVIEW = '';
+let pick = null;            // element picked in the preview
+let scopeIdx = 2;           // 0 everything like this site-wide · 1 only on this page · 2 only this one
+// the scope chosen last (default: only this one), kept between clicks and sessions
+let scopePref = (() => { const v = localStorage.getItem('dc-scope'); return v === '0' || v === '1' ? +v : 2; })();
+const setScope = (i) => { scopeIdx = scopePref = i; try { localStorage.setItem('dc-scope', String(i)); } catch {} };
+let media = 'all';          // all | mobile
+let siteVars = {};          // original values of the :root custom properties
+let pageInfo = null;
+let dirty = false;
+const undoStack = [], redoStack = [];
+let lastSnap = 0;
+
+const BUILTIN_FONTS = [
+  ['System sans-serif', 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'],
+  ['Serif (Georgia)', 'Georgia, "Times New Roman", serif'],
+  ['Monospace', 'ui-monospace, "SF Mono", Menlo, Consolas, monospace'],
+];
+
+// ---------------- generated CSS ----------------
+const clean = (v) => String(v).replace(/[{}<>;\\]/g, '').trim();
+const artUrl = (v) => String(v).replace(/art:([a-z0-9-]+)/g, (_, n) => artes[n] && artes[n].url ? 'url("' + artes[n].url + '?v=' + (artes[n].exportada || 0) + '")' : 'none');
+function genCSS(m = model) {
+  let out = '/* DreamCraft adjustments. Generated automatically: edit them in DreamCraft. */\n';
+  for (const f of m.fonts) {
+    const fmt = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype' }[f.file.split('.').pop()] || 'woff2';
+    out += '@font-face { font-family: "' + clean(f.family) + '"; src: url("' + clean(f.file) + '") format("' + fmt + '");' + (f.weight ? ' font-weight: ' + clean(f.weight) + ';' : '') + (f.style ? ' font-style: ' + clean(f.style) + ';' : '') + ' font-display: swap; }\n';
+  }
+  const vars = Object.entries(m.vars);
+  if (vars.length) out += ':root { ' + vars.map(([k, v]) => k + ': ' + clean(v) + ' !important;').join(' ') + ' }\n';
+  const block = (r) => {
+    const decl = Object.entries(r.props).filter(([k]) => !k.startsWith('__')).map(([k, v]) => k + ': ' + clean(artUrl(v)) + ' !important;');
+    let s = decl.length ? r.sel + ' { ' + decl.join(' ') + ' }\n' : '';
+    if (r.props.__hideChildren) s += r.sel.split(',').map((x) => x.trim() + ' > *').join(', ') + ' { visibility: hidden !important; }\n';
+    return s;
+  };
+  for (const r of m.rules.filter((r) => r.media !== 'mobile')) out += block(r);
+  const mob = m.rules.filter((r) => r.media === 'mobile');
+  if (mob.length) out += '@media (max-width: 640px) {\n' + mob.map(block).join('') + '}\n';
+  return out;
+}
+const frame = $('#frame');
+const toFrame = (msg) => { try { frame.contentWindow.postMessage(msg, PREVIEW); } catch {} };
+let cssPend = false, cssUltimo = '';
+// dragging a control fires dozens of events per second: send the CSS at most once per frame, and only if it changed
+const pushCSS = (forcar) => {
+  if (forcar === true) cssUltimo = '';
+  if (cssPend) return; cssPend = true;
+  requestAnimationFrame(() => { cssPend = false; const css = genCSS(); if (css === cssUltimo) return; cssUltimo = css; toFrame({ type: 'css', css });
+    try { const v = galeria && galeria.contentDocument && galeria.contentDocument.getElementById('vis'); if (v) { v.textContent = css; galeria.contentDocument.querySelectorAll('.dc-z').forEach((x) => { delete x.dataset.w; }); requestAnimationFrame(ajustarGaleria); } } catch {} });
+};
+
+// ---------------- undo ----------------
+function snap(force) {
+  const now = Date.now();
+  if (force || now - lastSnap > 700) { undoStack.push(JSON.stringify(model)); if (undoStack.length > 200) undoStack.shift(); redoStack.length = 0; }
+  lastSnap = now;
+}
+function changed() {
+  dirty = true; pushCSS(); updateStatus(); markSections();
+  if (!$('#p-ajustes').hidden) renderAjustes();
+}
+function restore(json) { model = JSON.parse(json); dirty = true; pushCSS(); updateStatus(); renderEl(); renderCores(); renderFontes(); renderAjustes(); }
+async function mdStep(item, refazer) {
+  try { await api('/api/blocks/undo', { op: item.md, refazer }); }
+  catch (e) { alertMsg(e.message); return false; }
+  await api('/api/build', {}).catch(() => {});
+  pendingSelect = null; go(pageInfo ? pageInfo.path : '/');
+  return true;
+}
+// quick Ctrl+Z presses are queued: one step at a time, in order
+let passos = Promise.resolve();
+const undo = () => (passos = passos.then(undoNow, undoNow));
+const redo = () => (passos = passos.then(redoNow, redoNow));
+async function undoNow() {
+  if (!undoStack.length) return;
+  const top = undoStack[undoStack.length - 1];
+  if (typeof top === 'object') { if (await mdStep(top, false)) { undoStack.pop(); redoStack.push(top); } updateStatus(); return; }
+  redoStack.push(JSON.stringify(model)); restore(undoStack.pop()); lastSnap = 0;
+}
+async function redoNow() {
+  if (!redoStack.length) return;
+  const top = redoStack[redoStack.length - 1];
+  if (typeof top === 'object') { if (await mdStep(top, true)) { redoStack.pop(); undoStack.push(top); } updateStatus(); return; }
+  undoStack.push(JSON.stringify(model)); restore(redoStack.pop()); lastSnap = 0;
+}
+function updateStatus() {
+  $('#undo').disabled = !undoStack.length; $('#redo').disabled = !redoStack.length;
+  const s = $('#status'); s.textContent = dirty ? 'Not saved' : 'All saved'; s.classList.toggle('dirty', dirty);
+}
+
+// ---------------- current rule ----------------
+const curSel = () => pick && pick.options[scopeIdx].sel;
+const findRule = (sel = curSel(), md = media) => model.rules.find((r) => r.sel === sel && r.media === md);
+function ruleFor() {
+  let r = findRule();
+  if (!r) { r = { sel: curSel(), label: pick.label + ['', ' (only this page)', ' (only this one)'][scopeIdx], page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); }
+  return r;
+}
+const getProp = (p) => { const r = findRule(); return r && r.props[p] !== undefined ? r.props[p] : undefined; };
+function setProps(obj) {
+  snap();
+  const r = ruleFor();
+  for (const [k, v] of Object.entries(obj)) { if (v === null || v === undefined || v === '') delete r.props[k]; else r.props[k] = v; }
+  if (!Object.keys(r.props).length) model.rules.splice(model.rules.indexOf(r), 1);
+  changed();
+}
+
+// ---------------- conversions ----------------
+function parseColor(v) {
+  v = String(v || '').trim();
+  let m = v.match(/^#([0-9a-f]{3,8})$/i);
+  if (m) { let h = m[1]; if (h.length <= 4) h = [...h].map((c) => c + c).join(''); return { hex: '#' + h.slice(0, 6).toLowerCase(), a: h.length === 8 ? parseInt(h.slice(6), 16) / 255 : 1 }; }
+  m = v.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i);
+  if (m) { const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : +m[4]; return { hex: '#' + [m[1], m[2], m[3]].map((x) => Math.round(+x).toString(16).padStart(2, '0')).join(''), a }; }
+  if (v === 'transparent') return { hex: '#000000', a: 0 };
+  return { hex: '#000000', a: 1 };
+}
+const colorOut = (hex, a) => a >= 0.999 ? hex : 'rgba(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ', ' + (+a).toFixed(2) + ')';
+const num = (v, d = 0) => { const n = parseFloat(v); return isFinite(n) ? n : d; };
+function parseGradient(v) {
+  const m = String(v || '').match(/linear-gradient\(\s*(-?[\d.]+)deg\s*,\s*(.+)\)\s*$/i);
+  if (!m) return null;
+  const stops = m[2].split(/,(?![^(]*\))/).map((s) => s.trim().replace(/\s+[\d.]+%$/, ''));
+  return { angle: +m[1], c1: parseColor(stops[0]), c2: parseColor(stops[stops.length - 1]) };
+}
+function parseShadow(v) {
+  if (!v || v === 'none') return null;
+  const col = (v.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i) || ['rgba(0,0,0,.5)'])[0];
+  const n = v.replace(col, '').trim().split(/\s+/).map((x) => num(x));
+  return { x: n[0] || 0, y: n[1] || 0, blur: n[2] || 0, spread: n[3] || 0, c: parseColor(col) };
+}
+
+// ---------------- controls ----------------
+// every control returns a .c element; "props" are the CSS properties it writes
+function row(label, props, inner, title) {
+  const d = document.createElement('div'); d.className = 'c';
+  d.innerHTML = '<span' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(label) + '</span><div class="inp"></div><button class="reset" title="Back to the original">↺</button>';
+  inner.forEach((x) => d.querySelector('.inp').appendChild(x));
+  const isSet = () => props.some((p) => getProp(p) !== undefined);
+  d.classList.toggle('set', isSet());
+  d.querySelector('.reset').onclick = () => { setProps(Object.fromEntries(props.map((p) => [p, null]))); renderEl(); };
+  d.dataset.props = props.join(' ');
+  return d;
+}
+const el = (tag, attrs = {}) => Object.assign(document.createElement(tag), attrs);
+const cur = (p) => getProp(p) !== undefined ? getProp(p) : pick.computed[p];
+
+function colorCtl(label, prop, valueOf = () => cur(prop), write = (v) => setProps({ [prop]: v })) {
+  const c = parseColor(valueOf());
+  const pk = el('input', { type: 'color', value: c.hex });
+  const hx = el('input', { type: 'text', className: 'hex', value: c.hex, spellcheck: false });
+  const al = el('input', { type: 'number', className: 'alpha', min: 0, max: 100, step: 5, value: Math.round(c.a * 100), title: 'Color opacity (%)' });
+  const out = () => write(colorOut(pk.value, Math.max(0, Math.min(100, num(al.value, 100))) / 100));
+  pk.oninput = () => { hx.value = pk.value; out(); mark(); };
+  hx.onchange = () => { const p = parseColor(hx.value); pk.value = p.hex; hx.value = p.hex; out(); mark(); };
+  al.oninput = () => { out(); mark(); };
+  const r = row(label, [prop], [pk, hx, al, el('span', { className: 'unit', textContent: '%' })]);
+  const mark = () => r.classList.add('set');
+  return r;
+}
+function rangeCtl(label, prop, { min, max, step = 1, unit = 'px', from = (v) => num(v), to = (n) => n + unit, title, extra } = {}) {
+  const v = from(cur(prop));
+  const rg = el('input', { type: 'range', min, max, step, value: v });
+  const nb = el('input', { type: 'number', step, value: +(+v).toFixed(3) });
+  const write = (n) => { setProps({ ...(extra ? extra() : {}), [prop]: to(n) }); r.classList.add('set'); };
+  rg.oninput = () => { nb.value = rg.value; write(+rg.value); };
+  nb.oninput = () => { if (nb.value !== '') { rg.value = nb.value; write(+nb.value); } };
+  const r = row(label, [prop], [rg, nb, el('span', { className: 'unit', textContent: unit === '' ? '' : unit })], title);
+  return r;
+}
+function selectCtl(label, prop, options, value = cur(prop)) {
+  const s = el('select');
+  let found = false;
+  for (const [t, v] of options) { const o = el('option', { textContent: t, value: v }); if (String(v) === String(value)) { o.selected = true; found = true; } s.appendChild(o); }
+  if (!found) { const o = el('option', { textContent: String(value).split(',')[0].replace(/"/g, '') + ' (current)', value: '', selected: true }); s.prepend(o); }
+  s.onchange = () => { if (s.value) setProps({ [prop]: s.value }); renderEl(); };
+  return row(label, [prop], [s]);
+}
+function buttonsCtl(label, prop, options, value = cur(prop)) {
+  const b = el('div', { className: 'bset' });
+  for (const [t, v, title] of options) {
+    const x = el('button', { type: 'button', innerHTML: t, title: title || '' });
+    x.setAttribute('aria-pressed', String(String(value) === String(v)));
+    x.onclick = () => { setProps({ [prop]: v }); renderEl(); };
+    b.appendChild(x);
+  }
+  return row(label, [prop], [b]);
+}
+
+const FONT_OPTIONS = () => [...BUILTIN_FONTS, ...familias().map((fam) => [fam + ' (on the site)', fontStack(fam)])];
+
+function section(title, open, ...ctls) {
+  const d = el('details', { className: 'sec', open });
+  d.innerHTML = '<summary>' + esc(title) + '<span class="dot"></span></summary><div class="ctrls"></div>';
+  ctls.flat().filter(Boolean).forEach((c) => d.querySelector('.ctrls').appendChild(c));
+  d.addEventListener('toggle', () => { openSecs[title] = d.open; });
+  return d;
+}
+const openSecs = { Texto: true, Fundo: true };
+function markSections() {
+  $$('#p-el details.sec').forEach((d) => d.classList.toggle('changed', $$('.c', d).some((c) => c.dataset.props.split(' ').some((p) => getProp(p) !== undefined))));
+}
+
+// background: none / color / gradient
+function backgroundCtls() {
+  const img = cur('background-image'), g = parseGradient(img);
+  const art = /art:/.test(getProp('background-image') || '');
+  const type = art ? 'art' : g ? 'grad' : 'color';
+  const b = el('div', { className: 'bset' });
+  for (const [t, v] of [['Color', 'color'], ['Gradient', 'grad']]) {
+    const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-pressed', String(type === v));
+    x.onclick = () => {
+      if (v === 'grad') { const c = parseColor(cur('background-color')); setProps({ 'background-image': 'linear-gradient(135deg, ' + colorOut(c.a ? c.hex : '#d27d8e', 1) + ', #f0c9d1)' }); }
+      else setProps({ 'background-image': 'none' });
+      renderEl();
+    };
+    b.appendChild(x);
+  }
+  const out = [row('Type', ['background-image'], [b])];
+  if (type === 'art') out.push(el('div', { className: 'hint', textContent: 'This background is a VectorCraft artwork (Art tab). "↺" next to Type removes it.' }));
+  else if (type === 'grad') {
+    const gg = g || { angle: 135, c1: parseColor('#d27d8e'), c2: parseColor('#f0c9d1') };
+    const write = (patch) => { Object.assign(gg, patch); setProps({ 'background-image': 'linear-gradient(' + gg.angle + 'deg, ' + colorOut(gg.c1.hex, gg.c1.a) + ', ' + colorOut(gg.c2.hex, gg.c2.a) + ')' }); };
+    out.push(colorCtl('Start color', 'background-image', () => colorOut(gg.c1.hex, gg.c1.a), (v) => write({ c1: parseColor(v) })));
+    out.push(colorCtl('End color', 'background-image', () => colorOut(gg.c2.hex, gg.c2.a), (v) => write({ c2: parseColor(v) })));
+    const rg = el('input', { type: 'range', min: 0, max: 360, step: 5, value: gg.angle }), nb = el('input', { type: 'number', value: gg.angle });
+    rg.oninput = () => { nb.value = rg.value; write({ angle: +rg.value }); }; nb.oninput = () => { rg.value = nb.value; write({ angle: +nb.value }); };
+    out.push(row('Angle', ['background-image'], [rg, nb, el('span', { className: 'unit', textContent: '°' })]));
+  } else out.push(colorCtl('Color', 'background-color'));
+  return out;
+}
+function shadowCtls() {
+  const s = parseShadow(cur('box-shadow'));
+  const on = !!s;
+  const b = el('div', { className: 'bset' });
+  for (const [t, v] of [['No shadow', false], ['Shadow', true]]) {
+    const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-pressed', String(on === v));
+    x.onclick = () => { setProps({ 'box-shadow': v ? '0px 10px 30px 0px rgba(0, 0, 0, 0.5)' : 'none' }); renderEl(); };
+    b.appendChild(x);
+  }
+  const out = [row('Shadow', ['box-shadow'], [b])];
+  if (!on) return out;
+  const write = () => setProps({ 'box-shadow': s.x + 'px ' + s.y + 'px ' + s.blur + 'px ' + s.spread + 'px ' + colorOut(s.c.hex, s.c.a) });
+  for (const [k, l, mn, mx] of [['x', 'Horizontal', -60, 60], ['y', 'Vertical', -60, 60], ['blur', 'Blur', 0, 120], ['spread', 'Spread', -40, 40]]) {
+    const rg = el('input', { type: 'range', min: mn, max: mx, value: s[k] }), nb = el('input', { type: 'number', value: s[k] });
+    rg.oninput = () => { nb.value = rg.value; s[k] = +rg.value; write(); }; nb.oninput = () => { rg.value = nb.value; s[k] = +nb.value; write(); };
+    out.push(row(l, ['box-shadow'], [rg, nb, el('span', { className: 'unit', textContent: 'px' })]));
+  }
+  out.push(colorCtl('Color', 'box-shadow', () => colorOut(s.c.hex, s.c.a), (v) => { s.c = parseColor(v); write(); }));
+  return out;
+}
+// spacing: vertical/horizontal writes both sides together
+function pairCtl(label, a, b2, max) {
+  const v = num(cur(a));
+  const rg = el('input', { type: 'range', min: 0, max, value: v }), nb = el('input', { type: 'number', value: v });
+  const write = (n) => setProps({ [a]: n + 'px', [b2]: n + 'px' });
+  rg.oninput = () => { nb.value = rg.value; write(+rg.value); }; nb.oninput = () => { rg.value = nb.value; write(+nb.value); };
+  return row(label, [a, b2], [rg, nb, el('span', { className: 'unit', textContent: 'px' })]);
+}
+
+// ---------------- Element tab ----------------
+// offsets need a position; an element without one gets relative (it keeps its place in the flow)
+const posRel = () => (!getProp('position') && (!pick.computed.position || pick.computed.position === 'static')) ? { position: 'relative' } : {};
+// nudges the chosen element (arrow keys or dragging in the preview)
+function deslocar(dx, dy) {
+    snap(); // repeated arrows become a single undo step
+    const pos = getProp('position') ?? pick.computed.position;
+    const l = num(getProp('left') ?? (pos === 'static' ? 0 : pick.computed.left)), t = num(getProp('top') ?? (pos === 'static' ? 0 : pick.computed.top));
+    const nl = l + dx, nt = t + dy;
+    setProps({ ...posRel(), left: nl + 'px', top: nt + 'px' });
+    clearTimeout(renderElT); renderElT = setTimeout(renderEl, 250);
+  }
+function renderEl() {
+  const p = $('#p-el');
+  if (!pick) {
+    p.innerHTML = '<div class="empty"><b>Click anywhere on the site to adjust it.</b><ol>' +
+      '<li>Hover: the outline shows what will be chosen.</li>' +
+      '<li>With the element chosen: <b>drag the handles</b> (right, bottom, corner) to resize it, <b>drag the element</b> to move it, and use the <b>arrow keys</b> to nudge it (Shift = 10 px).</li>' +
+      '<li>To keep it in the Library, drag it by the pink name tag.</li>' +
+      '<li>Clicked a small piece? <kbd>Esc</kbd> or the path at the top of the panel picks the enclosing block.</li>' +
+      '<li>To open a link: <kbd>Ctrl</kbd> + click, or <b>Browse</b> mode (<kbd>N</kbd>). <kbd>V</kbd> goes back to selecting.</li>' +
+      '<li>Right-click on the site: a menu with colors, shadow, copy style…</li></ol></div>';
+    if (avisoBloco && !pendingSelect) { p.prepend(el('div', { className: 'msg ' + (avisoBloco.startsWith('!') ? 'err' : 'ok'), textContent: avisoBloco.replace(/^!/, '') })); avisoBloco = ''; }
+    return;
+  }
+  const scroll = p.scrollTop;
+  p.innerHTML = '';
+  const head = el('div', { className: 'sel-head' });
+  const tr = (pick.trilha || []).slice().reverse();
+  head.innerHTML = (tr.length ? '<div class="trilha" title="Click to choose the enclosing block">' + tr.map((t, i) => '<button type="button" data-up="' + (tr.length - i) + '">' + esc(t) + '</button>').join('') + '<button type="button" class="eu">' + esc(pick.label.split(' · ')[0]) + '</button></div>' : '') +
+    '<h3>' + esc(pick.label) + '</h3><div class="code">' + esc(curSel()) + '</div>' +
+    '<div class="where">' + [['Only this element', 2], ['Everything like this, this page only', 1], ['Everything like this, on every page', 0]].map(([t, i]) =>
+      '<label><input type="radio" name="scope" value="' + i + '"' + (scopeIdx === i ? ' checked' : '') + '>' + t + '<span class="n">' + (i === 2 ? '' : pick.options[i].n + (i === 0 ? ' on this page + others' : ' on this page')) + '</span></label>').join('') + '</div>' +
+    '<div class="row2"><div class="seg" id="media"><button data-m="all" aria-pressed="' + (media === 'all') + '">All screens</button><button data-m="mobile" aria-pressed="' + (media === 'mobile') + '">Phone only</button></div>' +
+    '<button class="btn small" id="vc-style" title="Brings color, gradient, border, corners, shadow and font from the object selected in VectorCraft">◆ Style from VectorCraft</button></div><div id="vc-msg"></div>';
+  p.appendChild(head);
+  $$('.trilha [data-up]', head).forEach((b) => b.onclick = () => toFrame({ type: 'up', n: +b.dataset.up }));
+  $$('input[name=scope]', head).forEach((r) => r.onchange = () => { setScope(+r.value); toFrame({ type: 'scope', sel: curSel() }); renderEl(); });
+  $$('#media button', head).forEach((b) => b.onclick = () => { media = b.dataset.m; renderEl(); });
+  $('#vc-style', head).onclick = trazerEstilo;
+  blocoCtls(head);
+  if (avisoBloco) { head.prepend(el('div', { className: 'msg ' + (avisoBloco.startsWith('!') ? 'err' : 'ok'), textContent: avisoBloco.replace(/^!/, ''), style: 'margin:0 0 10px' })); avisoBloco = ''; }
+
+  const isText = !['img', 'svg'].includes(pick.tag);
+  const lh = () => { const fs = num(cur('font-size'), 16); const v = cur('line-height'); return v === 'normal' ? 1.2 : /px$/.test(v) ? +(num(v) / fs).toFixed(2) : num(v, 1.2); };
+  p.appendChild(section('Text', openSecs.Texto, isText && [
+    selectCtl('Font', 'font-family', FONT_OPTIONS()),
+    rangeCtl('Size', 'font-size', { min: 8, max: 120 }),
+    selectCtl('Weight', 'font-weight', [['Thin (200)', '200'], ['Light (300)', '300'], ['Regular (400)', '400'], ['Medium (500)', '500'], ['Semibold (600)', '600'], ['Bold (700)', '700'], ['Extra bold (800)', '800'], ['Black (900)', '900']], String(num(cur('font-weight'), 400))),
+    colorCtl('Color', 'color'),
+    rangeCtl('Tracking', 'letter-spacing', { min: -5, max: 20, step: 0.1, from: (v) => v === 'normal' ? 0 : num(v), title: 'Space between letters' }),
+    (() => { const r = rangeCtl('Leading', 'line-height', { min: 0.8, max: 3, step: 0.05, unit: '', to: (n) => String(n), title: 'Line height, relative to the font size' }); const v = lh(); $('input[type=range]', r).value = v; $('input[type=number]', r).value = v; return r; })(),
+    buttonsCtl('Align', 'text-align', [['⯇', 'left', 'Left'], ['☰', 'center', 'Center'], ['⯈', 'right', 'Right'], ['▤', 'justify', 'Justified']], { start: 'left', end: 'right' }[cur('text-align')] || cur('text-align')),
+    buttonsCtl('Case', 'text-transform', [['Aa', 'none', 'Normal'], ['AA', 'uppercase', 'UPPERCASE'], ['aa', 'lowercase', 'lowercase'], ['Ab', 'capitalize', 'Capitalize']]),
+    buttonsCtl('Style', 'font-style', [['<i>I</i> Italic', 'italic'], ['Normal', 'normal']]),
+    buttonsCtl('Line', 'text-decoration-line', [['None', 'none'], ['<u>Underline</u>', 'underline'], ['<s>Strike</s>', 'line-through']]),
+  ]));
+  p.appendChild(section('Background', openSecs.Fundo, backgroundCtls()));
+  p.appendChild(section('Border & corners', openSecs['Border & corners'], [
+    rangeCtl('Corners', 'border-radius', { min: 0, max: 80, from: () => num(cur('border-radius') ?? pick.computed['border-top-left-radius']) }),
+    rangeCtl('Width', 'border-width', { min: 0, max: 12, from: () => num(getProp('border-width') ?? pick.computed['border-top-width']) }),
+    selectCtl('Type', 'border-style', [['No border', 'none'], ['Solid', 'solid'], ['Dashed', 'dashed'], ['Dotted', 'dotted'], ['Double', 'double']], getProp('border-style') ?? pick.computed['border-top-style']),
+    colorCtl('Color', 'border-color', () => getProp('border-color') ?? pick.computed['border-top-color']),
+  ]));
+  p.appendChild(section('Shadow', openSecs.Sombra, shadowCtls()));
+  p.appendChild(section('Spacing', openSecs['Spacing'], [
+    pairCtl('Inside ↕', 'padding-top', 'padding-bottom', 160),
+    pairCtl('Inside ↔', 'padding-left', 'padding-right', 160),
+    rangeCtl('Outside above', 'margin-top', { min: -100, max: 200 }),
+    rangeCtl('Outside below', 'margin-bottom', { min: -100, max: 200 }),
+    rangeCtl('Gap', 'gap', { min: 0, max: 100, from: (v) => num(v), title: 'Space between the items inside (grids and lists)' }),
+  ]));
+  p.appendChild(section('Size and position', openSecs['Size and position'], [
+    rangeCtl('Width', 'width', { min: 10, max: 1600, from: (v) => num(getProp('width') ?? pick.size[0]), title: 'You can also drag the right handle on the site' }),
+    rangeCtl('Min. height', 'min-height', { min: 0, max: 1200, from: (v) => num(getProp('min-height') ?? pick.size[1]), title: 'You can also drag the bottom handle on the site' }),
+    rangeCtl('Offset ↔', 'left', { min: -400, max: 400, from: (v) => num(getProp('left') ?? 0), extra: posRel, title: 'You can also drag the element or use the arrow keys' }),
+    rangeCtl('Deslocar ↕', 'top', { min: -400, max: 400, from: (v) => num(getProp('top') ?? 0), extra: posRel }),
+  ]));
+  p.appendChild(section('Size & visibility', openSecs['Size & visibility'], [
+    rangeCtl('Max width', 'max-width', { min: 100, max: 1600, step: 10, from: (v) => v === 'none' ? num(pick.computed.width, 1000) : num(v) }),
+    rangeCtl('Opacity', 'opacity', { min: 0, max: 100, step: 1, unit: '%', from: (v) => Math.round(num(v, 1) * 100), to: (n) => String(n / 100) }),
+    buttonsCtl('Show', 'display', [['Visible', pick.computed.display === 'none' ? 'block' : pick.computed.display], ['Hide', 'none']]),
+  ]));
+  p.appendChild(section('Advanced (CSS)', openSecs['Advanced (CSS)'], [avancadoCtl()]));
+  markSections();
+  p.scrollTop = scroll;
+}
+
+// free CSS for the picked element (in the current scope): one property per line
+function avancadoCtl() {
+  const d = el('div', { className: 'adv' });
+  const r = findRule();
+  const atual = r ? Object.entries(r.props).filter(([k]) => !k.startsWith('__')).map(([k, v]) => k + ': ' + v + ';').join('\n') : '';
+  d.innerHTML = '<textarea spellcheck="false" placeholder="e.g.:\ntransform: rotate(-2deg);\nfilter: blur(1px);\nbackdrop-filter: blur(8px);">' + esc(atual) + '</textarea><div class="row2"><button class="btn small primary" type="button">Apply CSS</button><span class="hint" style="padding:0">One property per line. Applies to: ' + esc(['everything like this', 'this page', 'only this one'][scopeIdx]) + '.</span></div><div class="am"></div>';
+  $('button', d).onclick = () => {
+    const txt = $('textarea', d).value;
+    if (/[{}<>]/.test(txt)) { $('.am', d).innerHTML = '<div class="msg err">No braces { } or < >: only "property: value;".</div>'; return; }
+    const novo = {};
+    for (const parte of txt.split(/;|\n/)) { const i = parte.indexOf(':'); if (i < 0) continue; const k = parte.slice(0, i).trim().toLowerCase(), v = parte.slice(i + 1).trim().replace(/!important/gi, '').trim(); if (/^-?[a-z][a-z0-9-]*$/.test(k) && v) novo[k] = v; }
+    const r2 = findRule(), out = { ...novo };
+    if (r2) for (const k of Object.keys(r2.props)) if (!k.startsWith('__') && !(k in novo)) out[k] = null;
+    snap(true); setProps(out); renderEl();
+  };
+  d.dataset.props = '';
+  const w = el('div', { className: 'c', style: 'display:block' }); w.dataset.props = ''; w.appendChild(d); return w;
+}
+
+// ---------------- VectorCraft: bring style ----------------
+const VC_OK = /^(color|background(-color|-image|-size|-position|-repeat)?|border(-radius|-width|-style|-color|-image)?|box-shadow|opacity|font(-family|-size|-weight|-style)?|letter-spacing|line-height|text-(align|transform|decoration(-line)?)|mix-blend-mode|filter)$/;
+async function trazerEstilo() {
+  const box = $('#vc-msg'); box.innerHTML = '<div class="msg">Reading the object selected in VectorCraft…</div>';
+  try {
+    const { props } = await api('/api/vc/style', {});
+    const out = {};
+    for (let [k, v] of Object.entries(props)) {
+      if (k === 'border') { const m = v.match(/^([\d.]+px)\s+(\w+)(?:\s+(.+))?$/); if (m) { out['border-width'] = m[1]; out['border-style'] = m[2]; if (m[3]) out['border-color'] = m[3]; } continue; }
+      if (VC_OK.test(k)) out[k] = v;
+    }
+    if (!Object.keys(out).length) throw new Error('The object selected in VectorCraft has no style that can be used on the site.');
+    snap(true); setProps(out); renderEl();
+    $('#vc-msg').innerHTML = '<div class="msg ok">Brought from VectorCraft: ' + esc(Object.keys(out).join(', ')) + '.\nDon\'t like it? Ctrl+Z undoes it.</div>';
+  } catch (e) { box.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+
+// ---------------- Insert tab: ready-made blocks, icons and FigCraft ----------------
+// Blocks go into the page's file (HTML or Markdown, in the --source folder), so they can also be
+// editable in your text editor too. Ctrl+Z undoes.
+// icons: Material Symbols or Font Awesome Free (name "fa:solid/lock")
+const ICON_URL = (n) => n.startsWith('fa:') ? '/api/icon-fa/' + n.slice(3) + '.svg' : '/api/icon/' + n + '.svg';
+// elements: they come from the elements/ folder (--elements, see elements.mjs).
+// The gallery only demonstrates; on choosing, the server reads the file from there. Format here: [name, file, category, html]
+let BLOCOS = [], CATEGORIAS = [], elemVersao = 0;
+async function carregarElementos() {
+  const r = await api('/api/elements');
+  BLOCOS = r.lista.map((x) => [x.nome, x.arquivo, x.cat, x.html]);
+  CATEGORIAS = [...new Set(BLOCOS.map((b) => b[2]))];
+  if (galFiltro && !CATEGORIAS.includes(galFiltro)) galFiltro = '';
+  elemVersao = r.versao;
+}
+// a file in the folder was saved, created or deleted: the gallery redraws itself (checked only while the tab is open)
+setInterval(async () => {
+  if ($('#p-inserir').hidden || !elemVersao) return;
+  try { const r = await api('/api/elements/version'); if (r.versao !== elemVersao) { await carregarElementos(); const d = $('#ins-gal-det'); if (d) d.remove(); galeria = null; renderInserir(true); } } catch {}
+}, 3000);
+let galFiltro = '', galBusca = '';
+// Portuguese icon search words → icon names (kept so both languages can search)
+const IC_PT = { casa: 'home', inicio: 'home', cadeado: 'lock', seguranca: 'security', escudo: 'shield', privacidade: 'privacy', olho: 'visibility', ver: 'visibility', esconder: 'visibility_off', coracao: 'favorite', amor: 'favorite', estrela: 'star', favorito: 'star', busca: 'search', buscar: 'search', lupa: 'search', pesquisar: 'search', email: 'mail', 'e-mail': 'mail', carta: 'mail', telefone: 'call', celular: 'smartphone', computador: 'computer', notebook: 'laptop', baixar: 'download', download: 'download', enviar: 'send', subir: 'upload', nuvem: 'cloud', pasta: 'folder', arquivo: 'description', documento: 'description', foto: 'photo', imagem: 'image', camera: 'photo_camera', video: 'videocam', musica: 'music_note', dinheiro: 'payments', pagamento: 'payments', moeda: 'paid', bitcoin: 'currency_bitcoin', carteira: 'wallet', carrinho: 'shopping_cart', loja: 'storefront', presente: 'redeem', usuario: 'person', pessoa: 'person', pessoas: 'group', grupo: 'group', configuracao: 'settings', engrenagem: 'settings', ajustes: 'tune', ferramenta: 'build', ferramentas: 'construction', chave: 'key', senha: 'password', calendario: 'calendar_month', relogio: 'schedule', tempo: 'schedule', alerta: 'warning', aviso: 'info', info: 'info', ajuda: 'help', pergunta: 'help', certo: 'check', ok: 'check_circle', erro: 'error', fechar: 'close', mais: 'add', menos: 'remove', lixeira: 'delete', apagar: 'delete', editar: 'edit', lapis: 'edit', copiar: 'content_copy', compartilhar: 'share', link: 'link', seta: 'arrow_forward', direita: 'arrow_forward', esquerda: 'arrow_back', cima: 'arrow_upward', baixo: 'arrow_downward', raio: 'bolt', rapido: 'bolt', fogo: 'local_fire_department', sol: 'light_mode', lua: 'dark_mode', mundo: 'public', globo: 'language', idioma: 'translate', mapa: 'map', local: 'location_on', codigo: 'code', terminal: 'terminal', robo: 'smart_toy', ia: 'neurology', cerebro: 'psychology', livro: 'menu_book', escola: 'school', trabalho: 'work', grafico: 'monitoring', estatistica: 'bar_chart', bandeira: 'flag', sino: 'notifications', notificacao: 'notifications', chat: 'chat', mensagem: 'chat', comentario: 'comment', joia: 'thumb_up', like: 'thumb_up', paleta: 'palette', cor: 'palette', pincel: 'brush', design: 'design_services', play: 'play_arrow', pausa: 'pause', impressora: 'print', wifi: 'wifi', bateria: 'battery_full', energia: 'bolt', lampada: 'lightbulb', ideia: 'lightbulb', verificado: 'verified', selo: 'verified', bloquear: 'block', proibido: 'block', anuncio: 'campaign', megafone: 'campaign', qr: 'qr_code', pdf: 'picture_as_pdf', calculadora: 'calculate', cafe: 'coffee', gato: 'pets', pata: 'pets', linux: 'terminal' };
+const semAcento = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+let iconNames = null, icQuery = '', icFill = false, insIdx = 0, fcLista = null, fcFiles = null, fcErro = '';
+const svgCache = {};
+async function svgIcone(n) {
+  if (!svgCache[n]) {
+    const r = await fetch(ICON_URL(n));
+    if (!r.ok) throw new Error('Icon not found: ' + n);
+    // keeps the icon's viewBox; the Font Awesome license comment (CC BY attribution) stays inside the SVG
+    svgCache[n] = (await r.text()).replace(/<svg([^>]*)>/, (m, at) => '<svg class="dc-ic" data-ic="' + n + '" viewBox="' + ((/viewBox="([^"]+)"/.exec(at) || [, '0 -960 960 960'])[1]) + '" aria-hidden="true">');
+  }
+  return svgCache[n];
+}
+async function comIcones(html) { for (const m of [...html.matchAll(/\{ic:([a-z0-9_:/-]+)\}/g)]) html = html.replace(m[0], await svgIcone(m[1])); return html; }
+
+function lugares() {
+  const out = [], b = pick && pick.bloco, t = pageInfo && pageInfo.texto;
+  if (b) { out.push({ md: b.md, onde: 'depois', label: 'After: ' + b.label }); out.push({ md: b.md, onde: 'antes', label: 'Before: ' + b.label }); }
+  if (t) { out.push({ md: t.ultimo, onde: 'fim', label: 'At the end of the page text' }); out.push({ md: t.primeiro, onde: 'inicio', label: 'At the start of the page text' }); }
+  return out;
+}
+const lugarAtual = () => lugares()[insIdx] || null;
+function insMsg(t) { const b = $('#ins-msg'); if (b) b.innerHTML = t ? '<div class="msg ' + (t.startsWith('!') ? 'err' : '') + '">' + esc(t.replace(/^!/, '')) + '</div>' : ''; }
+
+// after changing the page source: keeps it for undo, rebuilds the preview and selects the block
+let avisoBloco = '';
+function aposMudanca(r, texto) {
+  if (r.op) { undoStack.push({ md: r.op }); redoStack.length = 0; updateStatus(); }
+  avisoBloco = r.build && !r.build.ok ? '!The page was changed, but the preview did not build:\n' + r.build.output : texto;
+  pendingSelect = r.sel ? '[data-dc^="' + r.sel + '"]' : null;
+  go(pageInfo ? pageInfo.path : '/');
+}
+// an element of the elements/ folder: the server reads the file and inserts it
+async function inserirElemento(arquivo, nome) {
+  const L = lugarAtual();
+  if (!L) { insMsg('!First choose where the element goes: click on a text of the page.'); toast('First choose where the element goes: click on a text of the page.', false); return; }
+  insMsg('Inserting ' + nome + '…');
+  try { aposMudanca(await api('/api/blocks/insert', { md: L.md, onde: L.onde, elemento: arquivo }), nome + ' inserted. Change its texts and link in "✎ Texts and links".'); }
+  catch (e) { insMsg('!' + e.message); toast(e.message, false); }
+}
+async function inserirHtml(html) {
+  const L = lugarAtual();
+  if (!L) return insMsg('!First choose where the block goes: click some text on the page.');
+  insMsg('Inserting…');
+  try { aposMudanca(await api('/api/blocks/insert', { md: L.md, onde: L.onde, html: await comIcones(html) }), 'Block inserted. Change its texts and link in "✎ Texts & links".'); }
+  catch (e) { insMsg('!' + e.message); }
+}
+async function inserirFigCraft(body, quem) {
+  const L = lugarAtual();
+  if (!L) return insMsg('!First choose where the component goes: click some text on the page.');
+  insMsg(quem === 'window' ? 'Reading the FigCraft selection…' : 'Bringing the component…');
+  try { aposMudanca(await api('/api/blocks/' + quem, { ...body, md: L.md, onde: L.onde }), 'FigCraft component inserted. Its text can be edited in "✎ Texts & links"' + (body.arquivo ? '; visual changes saved in FigCraft arrive by themselves.' : '.')); }
+  catch (e) { insMsg('!' + e.message); }
+}
+
+// icon grid (used in Insert and to change the icon of a block)
+const FA_PT = { casa: 'house', inicio: 'house', busca: 'magnifying-glass', buscar: 'magnifying-glass', lupa: 'magnifying-glass', pesquisar: 'magnifying-glass', coracao: 'heart', amor: 'heart', favorito: 'star', configuracao: 'gear', engrenagem: 'gear', email: 'envelope', 'e-mail': 'envelope', carta: 'envelope', usuario: 'user', pessoa: 'user', pessoas: 'users', lixeira: 'trash', apagar: 'trash', editar: 'pen', lapis: 'pencil', seta: 'arrow-right', fechar: 'xmark', info: 'circle-info', aviso: 'circle-info', alerta: 'triangle-exclamation', dinheiro: 'money-bill', carrinho: 'cart-shopping', baixar: 'download', nuvem: 'cloud', escudo: 'shield', certo: 'check', ok: 'circle-check', camera: 'camera', foto: 'image', imagem: 'image', telefone: 'phone', mundo: 'globe', globo: 'globe', raio: 'bolt', codigo: 'code', terminal: 'terminal', robo: 'robot', ideia: 'lightbulb', lampada: 'lightbulb', chave: 'key', presente: 'gift', calendario: 'calendar', relogio: 'clock', livro: 'book', musica: 'music', video: 'video', compartilhar: 'share', link: 'link', bandeira: 'flag', sino: 'bell', chat: 'comment', mensagem: 'comment' };
+let faNames = null, icLib = localStorage.getItem('dc-iclib') || 'mat', faStyle = 'solid';
+function iconPicker(box, onPick) {
+  const estilos = () => icLib === 'fa'
+    ? [['solid', 'Solid'], ['regular', 'Outline'], ['brands', 'Brands']].map(([v, t]) => '<button data-s="' + v + '" aria-pressed="' + (faStyle === v) + '">' + t + '</button>').join('')
+    : '<button data-f="0" aria-pressed="' + !icFill + '" title="Outline">○</button><button data-f="1" aria-pressed="' + icFill + '" title="Filled">●</button>';
+  box.innerHTML = '<div class="icsearch"><div class="seg lib"><button data-l="mat" aria-pressed="' + (icLib === 'mat') + '" title="Material Symbols">Material</button><button data-l="fa" aria-pressed="' + (icLib === 'fa') + '" title="Font Awesome Free (includes brand logos)">Font Awesome</button></div><div class="seg est">' + estilos() + '</div></div>' +
+    '<div class="icsearch"><input placeholder="Search icons (e.g. lock, heart, github)" value="' + esc(icQuery) + '"></div><div class="icgrid"></div><div class="icmore"></div>';
+  const inp = $('input', box), grid = $('.icgrid', box), more = $('.icmore', box);
+  const draw = () => {
+    const fa = icLib === 'fa';
+    const base = fa ? faNames && faNames.filter((n) => n.startsWith(faStyle + '/')) : iconNames;
+    if (!base) { more.textContent = 'Loading icons…'; grid.innerHTML = ''; return; }
+    const q = semAcento(icQuery), qq = q.replace(/s$/, ''), alvo = fa ? (FA_PT[q] || FA_PT[qq]) : (IC_PT[q] || IC_PT[qq]);
+    const nome = (n) => fa ? n.slice(n.indexOf('/') + 1) : n;
+    const qn = fa ? q.replace(/[\s_]+/g, '-') : q.replace(/[\s-]+/g, '_');
+    let lista = !q ? base : base.filter((n) => nome(n).includes(qn) || (alvo && nome(n).includes(alvo)));
+    for (const w of [qn, alvo].filter(Boolean).reverse()) { const ex = lista.find((n) => nome(n) === w); if (ex) lista = [ex, ...lista.filter((n) => n !== ex)]; }
+    const arq = (n) => fa ? 'fa:' + n : n + (icFill ? '-fill' : '');
+    grid.innerHTML = lista.slice(0, 98).map((n) => '<button type="button" title="' + esc(nome(n)) + '" data-n="' + esc(arq(n)) + '"><img loading="lazy" src="' + ICON_URL(arq(n)) + '" alt="' + esc(nome(n)) + '"' + (fa ? '' : ' onerror="this.src=\'' + ICON_URL(n) + '\';this.parentNode.dataset.n=\'' + n + '\'"') + '></button>').join('');
+    more.textContent = (lista.length > 98 ? 'Showing 98 of ' + lista.length + '. Type to filter.' : lista.length ? '' : 'No icon with that name.') + (fa ? ' Font Awesome Free: CC BY 4.0 license, the attribution goes inside the icon.' : '');
+    $$('button', grid).forEach((b) => { b.onclick = () => onPick(b.dataset.n); b.draggable = true; b.ondragstart = (e) => e.dataTransfer.setData(T_HTML, JSON.stringify({ html: '<div class="dc-block dc-icon">{ic:' + b.dataset.n + '}</div>', nome: 'Icon ' + b.title })); });
+  };
+  const carregar = () => {
+    if (icLib === 'fa' && !faNames) api('/api/icons?lib=fa').then((r) => { faNames = r.nomes; draw(); });
+    else if (icLib === 'mat' && !iconNames) api('/api/icons').then((r) => { iconNames = r.nomes; draw(); });
+    draw();
+  };
+  const ligar = () => {
+    $$('.est button', box).forEach((b) => b.onclick = () => {
+      if (b.dataset.s) faStyle = b.dataset.s; else icFill = b.dataset.f === '1';
+      $$('.est button', box).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); draw();
+    });
+  };
+  $$('.lib button', box).forEach((b) => b.onclick = () => { icLib = b.dataset.l; localStorage.setItem('dc-iclib', icLib); $$('.lib button', box).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); $('.est', box).innerHTML = estilos(); ligar(); carregar(); });
+  inp.oninput = () => { icQuery = inp.value; draw(); };
+  ligar(); carregar();
+}
+
+const openIns = { blocos: true, icones: false, figcraft: true };
+// gallery of ready-made blocks: each block drawn with the site's CSS (colors, fonts, corners and your
+// live adjustments), in a single frame built once; click inserts, drag takes it to the page or the Library
+let galeria = null, galeriaChave = '';
+const GAL_W = 560; // widest a block is drawn before it is scaled down to fit
+const GAL_CSS = 'html,body{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;display:block!important;background:#18191c!important;overflow:hidden!important}' +
+  'body::before,body::after{display:none!important}' +
+  '.dc-g{display:grid;gap:10px;padding:1px}' +
+  '.dc-c{border:1px solid #4a4d55;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--bg,#ffffff)}' +
+  '.dc-c:hover,.dc-c:focus{outline:2px solid #d27d8e;outline-offset:-1px}' +
+  '.dc-p{padding:22px 18px;pointer-events:none;overflow:hidden}.dc-z{display:inline-block;vertical-align:top;max-width:' + GAL_W + 'px}.dc-z.largo{display:block;width:' + GAL_W + 'px}.dc-z>*{margin-top:0!important;margin-bottom:0!important}' +
+  '.dc-n{background:#222327;color:#f4f4f5;font:600 13px/1.4 system-ui,sans-serif;padding:7px 10px;border-top:1px solid #4a4d55}' +
+  '.dc-n span{font-weight:400;color:#c4c6cc;margin-left:6px}' +
+  '.dc-h{margin:14px 0 2px!important;padding:0!important;font:700 12px/1.3 system-ui,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;color:#c4c6cc!important;background:none!important;-webkit-text-fill-color:#c4c6cc!important}.dc-h:first-child{margin-top:0!important}' +
+  '[hidden]{display:none!important}';
+// category filter and search: they only hide things in the frame already built (nothing is redrawn)
+function filtrarGaleria() {
+  const d = galeria && galeria.contentDocument; if (!d) return;
+  const q = semAcento(galBusca);
+  const vis = new Set();
+  d.querySelectorAll('.dc-c').forEach((c) => { const ok = (!galFiltro || c.dataset.cat === galFiltro) && (!q || c.dataset.busca.includes(q)); c.hidden = !ok; if (ok) vis.add(c.dataset.cat); });
+  d.querySelectorAll('.dc-h').forEach((h) => { h.hidden = !vis.has(h.dataset.cat); });
+  const vazio = $('#gal-vazio'); if (vazio) vazio.hidden = vis.size > 0;
+  ajustarGaleria();
+}
+function galeriaTopo(box) {
+  const t = el('div', { className: 'gal-topo' });
+  t.innerHTML = '<div class="row2" style="margin:0;flex-wrap:nowrap"><input class="gal-busca" placeholder="Search elements (e.g. button, pricing, table)" value="' + esc(galBusca) + '"><button class="btn small" type="button" id="gal-pasta" title="Opens the elements/ folder: every .html file is an element. Whatever you save there shows up here by itself.">Open the folder</button></div><div class="gal-cats">' +
+    ['', ...CATEGORIAS].map((c) => '<button type="button" data-c="' + esc(c) + '" aria-pressed="' + (galFiltro === c) + '">' + esc(c || 'All') + ' <span>' + (c ? BLOCOS.filter((b) => b[2] === c).length : BLOCOS.length) + '</span></button>').join('') + '</div><div class="hint" id="gal-vazio" hidden style="padding:4px 0">No block with that name.</div>';
+  $('.gal-busca', t).oninput = (e) => { galBusca = e.target.value; filtrarGaleria(); };
+  $('#gal-pasta', t).onclick = () => api('/api/elements/open', {}).catch((e) => toast(e.message, false));
+  $$('.gal-cats button', t).forEach((b) => b.onclick = () => { galFiltro = b.dataset.c; $$('.gal-cats button', t).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); filtrarGaleria(); });
+  box.before(t);
+}
+function ajustarGaleria() {
+  const f = galeria; if (!f || !f.isConnected) return;
+  const d = f.contentDocument; if (!d || !d.body) return;
+  // every block at its real size; only what does not fit the panel width is scaled down
+  const livre = f.clientWidth - 2 - 36;
+  if (livre <= 0) return;
+  d.querySelectorAll('.dc-z').forEach((x) => {
+    x.style.zoom = '';
+    if (!x.dataset.w) {
+      // natural width of the block (no line wrapping); grids and wide sections are drawn as on a GAL_W page
+      x.classList.remove('largo'); x.style.width = 'max-content'; x.style.maxWidth = 'none';
+      let w = x.getBoundingClientRect().width;
+      x.style.width = ''; x.style.maxWidth = '';
+      const b = x.firstElementChild;
+      if (b && (/grid/.test(getComputedStyle(b).display) || w > GAL_W)) { x.classList.add('largo'); w = GAL_W; }
+      x.dataset.w = String(Math.max(1, w));
+    }
+    const w = +x.dataset.w;
+    x.style.zoom = w > livre ? String(Math.max(0.35, livre / (w + 6))) : '';
+  });
+  f.style.height = d.documentElement.scrollHeight + 'px';
+}
+const galObs = new ResizeObserver(() => requestAnimationFrame(ajustarGaleria));
+async function montarGaleria(box) {
+  const css = (pageInfo && pageInfo.css) || [];
+  if (!elemVersao) { box.innerHTML = '<div class="hint" style="padding:6px 0">Reading the elements…</div>'; try { await carregarElementos(); } catch (e) { box.innerHTML = '<div class="msg err" style="margin:0">' + esc(e.message) + '</div>'; return; } const dd = $('#ins-gal-det'); if (dd) dd.remove(); galeria = null; renderInserir(true); return; }
+  const chave = css.join('|') + '|' + elemVersao;
+  if (galeria && galeria.isConnected && galeriaChave === chave && box.contains(galeria)) return;
+  galeriaChave = chave;
+  if (!BLOCOS.length) { box.innerHTML = '<div class="hint" style="padding:6px 0">No elements in the elements/ folder. Use "Open the folder" and put .html files there.</div>'; return; }
+  box.innerHTML = '<div class="hint" style="padding:6px 0">Drawing the elements…</div>';
+  const itens = await Promise.all(BLOCOS.map(async ([nome, , desc, html]) => ({ nome, desc, html: await comIcones(html).catch(() => html) })));
+  const f = el('iframe', { className: 'galeria', title: 'Ready-made blocks: click to insert' });
+  f.setAttribute('sandbox', 'allow-same-origin');
+  f.srcdoc = '<!doctype html><html lang="en"><head><base href="' + esc(PREVIEW) + '/">' + css.map((h) => '<link rel="stylesheet" href="' + esc(h) + '">').join('') +
+    '<style id="vis">' + genCSS().replace(/<\//g, '') + '</style><style>' + GAL_CSS + '</style></head><body><div class="dc-g">' +
+    CATEGORIAS.map((cat) => '<h2 class="dc-h" data-cat="' + esc(cat) + '">' + esc(cat) + '</h2>' + itens.map((x, i) => x.desc !== cat ? '' : '<div class="dc-c" data-i="' + i + '" data-cat="' + esc(cat) + '" data-busca="' + esc(semAcento(x.nome + ' ' + cat)) + '" tabindex="0" draggable="true" title="Click to insert · drag to the page or the Library"><div class="dc-p"><div class="dc-z">' + x.html + '</div></div><div class="dc-n">' + esc(x.nome) + '</div></div>').join('')).join('') +
+    '</div></body></html>';
+  f.onload = () => {
+    const d = f.contentDocument; if (!d) return;
+    d.querySelectorAll('.dc-c').forEach((c) => {
+      const [nome, arquivo, , html] = BLOCOS[+c.dataset.i];
+      c.onclick = () => inserirElemento(arquivo, nome);
+      c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inserirElemento(arquivo, nome); } };
+      c.ondragstart = (e) => e.dataTransfer.setData(T_HTML, JSON.stringify({ html, nome }));
+    });
+    filtrarGaleria();
+    // the sizes depend on the site's font: measure again when it finishes loading
+    const remedir = () => { d.querySelectorAll('.dc-z').forEach((x) => { delete x.dataset.w; }); ajustarGaleria(); };
+    if (d.fonts) { d.fonts.ready.then(remedir); d.fonts.onloadingdone = remedir; }
+    setTimeout(remedir, 600);
+  };
+  box.innerHTML = ''; box.appendChild(f); galeria = f; galObs.observe(box);
+}
+function renderLugar() {
+  const top = $('#ins-top'); if (!top) return;
+  const ls = lugares();
+  if (insIdx >= ls.length) insIdx = 0;
+  top.innerHTML = '';
+  const lg = el('div', { className: 'lugar' });
+  if (!ls.length) lg.innerHTML = '<h4>Where it goes</h4><div class="hint" style="padding:4px 0">This page has no editable source (it is generated by the site template). Open another page or click some of its text.</div>';
+  else {
+    lg.innerHTML = '<h4>Where it goes</h4>' + ls.map((l, i) => '<label><input type="radio" name="lugar" value="' + i + '"' + (i === insIdx ? ' checked' : '') + '>' + esc(l.label) + '</label>').join('') +
+      (pick && !pick.bloco ? '<div class="hint" style="padding:6px 0 0">What you selected comes from the site template; the block goes into the page text.</div>' : '');
+    $$('input', lg).forEach((r) => r.onchange = () => { insIdx = +r.value; });
+  }
+  top.appendChild(lg);
+  top.appendChild(el('div', { id: 'ins-msg' }));
+}
+// complete = rebuild everything (only when opening the tab or when the FigCraft list changes); otherwise only "Where it goes"
+function renderInserir(completo) {
+  const p = $('#p-inserir');
+  if (p.hidden) return;
+  if (!completo && $('#ins-top', p)) { renderLugar(); montarGaleria($('#ins-gal', p)); return; }
+  const galDet = $('#ins-gal-det', p);
+  // removes everything but the gallery (taking the frame out of the page would reload it)
+  [...p.children].forEach((c) => { if (c !== galDet) c.remove(); });
+  p.prepend(el('div', { id: 'ins-top' }));
+  renderLugar();
+
+  const sec = (key, title) => { const d = el('details', { className: 'sec', open: openIns[key] }); d.innerHTML = '<summary>' + esc(title) + '</summary>'; d.addEventListener('toggle', () => { openIns[key] = d.open; }); p.appendChild(d); return d; };
+  // the gallery already built stays in place (moving the frame would reload it, so it lives in a <details> that is never recreated)
+  let s1 = galDet;
+  if (!s1) {
+    s1 = sec('blocos', 'Elements' + (elemVersao ? ' (' + BLOCOS.length + ')' : '')); s1.id = 'ins-gal-det';
+    const pad = el('div', { className: 'pad' }); s1.appendChild(pad);
+    const gb = el('div', { id: 'ins-gal' }); pad.appendChild(gb); galeriaTopo(gb);
+    s1.appendChild(el('div', { className: 'hint', textContent: 'The blocks use the site\'s colors, fonts and corners (Colors tab) and follow your adjustments. Click to insert at the place chosen in "Where it goes", or drag one onto the page. Then click the block to change its texts, links and icons.' }));
+  }
+  montarGaleria($('#ins-gal', s1));
+
+  const s2 = sec('icones', 'Icons');
+  const ib = el('div'); s2.appendChild(ib);
+  iconPicker(ib, (n) => inserirHtml('<div class="dc-block dc-icon">{ic:' + n + '}</div>'));
+
+  const s3 = sec('figcraft', 'FigCraft');
+  const f = el('div', { className: 'pad' }); s3.appendChild(f);
+  const arq = localStorage.getItem('fc-arquivo') || '';
+  f.innerHTML = '<button class="btn primary" id="fc-janela" title="Select a component or frame in the open FigCraft window">⬇ Bring the FigCraft selection</button>' +
+    '<div class="hint" style="padding:0">Use <b>auto layout</b> in FigCraft so the component adapts to the screen. Without auto layout, positions are fixed.</div>' +
+    '<h4 style="margin:6px 0 0;font-size:13px">My components</h4>' +
+    (arq ? '<div class="sub" style="color:var(--faint);font-size:11px;word-break:break-all">' + esc(arq.replace(/^\/home\/[^/]+\//, '~/')) + '</div><div class="row2" style="margin:0"><button class="btn small" id="fc-trocar">Change file</button><button class="btn small" id="fc-abrir">✎ Open in FigCraft</button><button class="btn small" id="fc-rel" title="Read the file again">⟳</button></div>' : '') +
+    (!arq || fcFiles ? (fcFiles === null ? '<button class="btn" id="fc-find">Find .figcraft files</button>' : fcFiles.length ? '<select id="fc-file"><option value="">Choose the file with your components…</option>' + fcFiles.map((x) => '<option value="' + esc(x) + '">' + esc(x.replace(/^\/home\/[^/]+\//, '~/').replace(/^\/(run\/)?media\/[^/]+\//, '')) + '</option>').join('') + '</select>' : '<div class="hint" style="padding:0">No .figcraft file found in the search folders (--search). Save your components file there.</div>') : '');
+  $('#fc-janela', f).onclick = () => inserirFigCraft({}, 'window');
+  const find = $('#fc-find', f); if (find) find.onclick = () => { find.textContent = 'Searching…'; api('/api/fc/files').then((r) => { fcFiles = r.files; renderInserir(); }); };
+  const fsel = $('#fc-file', f); if (fsel) fsel.onchange = () => { if (!fsel.value) return; localStorage.setItem('fc-arquivo', fsel.value); fcFiles = null; fcLista = null; renderInserir(); };
+  const tr = $('#fc-trocar', f); if (tr) tr.onclick = () => { fcFiles = null; localStorage.removeItem('fc-arquivo'); fcLista = null; renderInserir(); };
+  const rl = $('#fc-rel', f); if (rl) rl.onclick = () => { fcLista = null; renderInserir(); };
+  const ab = $('#fc-abrir', f); if (ab) ab.onclick = () => api('/api/fc/open', { arquivo: arq }).catch((e) => insMsg('!' + e.message));
+  if (arq) {
+    const g = el('div', { className: 'fcgrid' }); s3.appendChild(g);
+    if (fcErro) g.outerHTML = '<div class="msg err">' + esc(fcErro) + '</div>';
+    else if (!fcLista || fcLista.arq !== arq) {
+      g.innerHTML = '<div class="hint" style="grid-column:1/-1;padding:0">Reading the components…</div>';
+      if (s3.open) api('/api/fc/components', { arquivo: arq }).then((r) => { fcLista = { arq, itens: r.lista, t: Date.now() }; fcErro = ''; renderInserir(); }, (e) => { fcErro = e.message; renderInserir(); fcErro = ''; });
+    } else if (!fcLista.itens.length) g.innerHTML = '<div class="hint" style="grid-column:1/-1;padding:0">No components in this file. In FigCraft, select the drawing and use “Create component” (Ctrl+Alt+K).</div>';
+    else for (const c of fcLista.itens) {
+      const b = el('button', { type: 'button', title: (c.pasta ? c.pasta + ' / ' : '') + c.nome });
+      b.innerHTML = '<div class="th"><img src="/api/fc/thumb?r=' + encodeURIComponent(c.thumb) + '&t=' + fcLista.t + '" alt=""></div><small>' + esc(c.nome) + '</small>';
+      b.onclick = () => inserirFigCraft({ arquivo: arq, id: c.id }, 'figcraft');
+      b.draggable = true; b.ondragstart = (e) => e.dataTransfer.setData(T_FC, JSON.stringify({ fcArquivo: arq, fcId: c.id, thumb: c.thumb, nome: c.nome }));
+      g.appendChild(b);
+    }
+  }
+}
+// live components: saved in FigCraft → the server rebuilds the CSS; here we only reload it
+let fcVersion = -1;
+setInterval(async () => {
+  try {
+    const r = await api('/api/fc/status');
+    if (fcVersion >= 0 && r.versao !== fcVersion) { toFrame({ type: 'reloadCss' }); fcLista = null; if (!$('#p-inserir').hidden) renderInserir(); }
+    fcVersion = r.versao;
+  } catch {}
+}, 2000);
+
+// ---------------- inserted blocks: move, edit texts, remove ----------------
+async function blocoAcao(acao, body, texto) {
+  try { aposMudanca(await api('/api/blocks/' + acao, body), texto); }
+  catch (e) { const b = $('#blk-msg'); if (b) b.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+const CAMPO = { h1: 'Title', h2: 'Title', h3: 'Title', h4: 'Subtitle', p: 'Text', span: 'Text', a: 'Button / link', li: 'Item', summary: 'Question', cite: 'Author', strong: 'Bold', em: 'Emphasis', button: 'Button', div: 'Text', label: 'Label' };
+async function editarTextos() {
+  const box = $('#blk-edit'), md = pick.bloco.md;
+  box.innerHTML = '<div class="hint">Reading the block…</div>';
+  let original;
+  try { original = (await api('/api/blocks/read', { md })).html; } catch (e) { box.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; return; }
+  const tpl = document.createElement('template'); tpl.innerHTML = original;
+  const form = el('div', { className: 'edit' });
+  form.innerHTML = '<b>Texts & links of the block</b>';
+  const aplicar = [];
+  for (const n of tpl.content.querySelectorAll('*')) {
+    const tag = n.tagName.toLowerCase();
+    if (n.closest('svg')) {
+      if (tag === 'svg' && n.dataset.ic) {
+        const row = el('div', { className: 'ic' });
+        row.innerHTML = '<img src="' + ICON_URL(n.dataset.ic) + '" alt=""><span>Icon</span><button class="btn small" type="button">Change icon</button>';
+        const pk = el('div'); pk.hidden = true;
+        let cur = n; // the current icon (changes with every swap)
+        $('button', row).onclick = () => {
+          pk.hidden = !pk.hidden;
+          if (!pk.hidden && !pk.childElementCount) iconPicker(pk, async (nome) => {
+            const t = document.createElement('template'); t.innerHTML = await svgIcone(nome);
+            const s = t.content.firstElementChild; cur.replaceWith(s); cur = s;
+            $('img', row).src = ICON_URL(nome); pk.hidden = true;
+          });
+        };
+        form.appendChild(row); form.appendChild(pk);
+      }
+      continue;
+    }
+    const txt = [...n.childNodes].filter((c) => c.nodeType === 3 && c.textContent.trim());
+    if (txt.length) {
+      const v = txt.map((c) => c.textContent.trim()).join(' ');
+      const lb = el('label'); lb.textContent = CAMPO[tag] || 'Text';
+      const inp = v.length > 60 ? el('textarea', { value: v }) : el('input', { value: v });
+      if (v.length > 60) inp.textContent = v;
+      lb.appendChild(inp); form.appendChild(lb);
+      aplicar.push(() => { txt[0].textContent = (txt[0].textContent.match(/^\s*/)[0]) + inp.value.trim() + (txt[0].textContent.match(/\s*$/)[0]); txt.slice(1).forEach((c) => c.remove()); });
+    }
+    if (tag === 'a') {
+      const lb = el('label'); lb.textContent = 'Link address (e.g. /about/ or https://…)';
+      const inp = el('input', { value: n.getAttribute('href') || '' }); lb.appendChild(inp); form.appendChild(lb);
+      const nova = el('label', { style: 'display:flex;gap:6px;align-items:center' }); const ck = el('input', { type: 'checkbox', checked: n.getAttribute('target') === '_blank', style: 'width:auto' }); nova.append(ck, 'Open in a new tab'); form.appendChild(nova);
+      aplicar.push(() => { n.setAttribute('href', inp.value.trim() || '/'); if (ck.checked) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener'); } else { n.removeAttribute('target'); n.removeAttribute('rel'); } });
+    }
+    if (tag === 'img') {
+      const lb = el('label'); lb.textContent = 'Image description (for people who cannot see it)';
+      const inp = el('input', { value: n.getAttribute('alt') || '' }); lb.appendChild(inp); form.appendChild(lb);
+      aplicar.push(() => n.setAttribute('alt', inp.value.trim()));
+    }
+  }
+  const acts = el('div', { className: 'row2' });
+  acts.innerHTML = '<button class="btn primary" type="button">Apply</button><button class="btn" type="button">Cancel</button>';
+  const [ok, cancel] = $$('button', acts);
+  ok.onclick = () => { aplicar.forEach((f) => f()); blocoAcao('replace', { md, html: tpl.innerHTML, original }, 'Block texts updated.'); };
+  cancel.onclick = () => { box.innerHTML = ''; };
+  form.appendChild(acts);
+  box.innerHTML = ''; box.appendChild(form);
+}
+function blocoCtls(head) {
+  const b = pick.bloco;
+  if (!b) return;
+  const d = el('div', { className: 'blk' });
+  if (b.inserido) {
+    d.innerHTML = '<div class="t">' + (b.fc ? 'FigCraft component (' + esc(b.fc) + ')' : 'Block inserted by DreamCraft') + '</div><div class="acts">' +
+      '<button class="btn small" data-a="txt">✎ Texts & links</button>' +
+      '<button class="btn small" data-a="up" title="Move up"' + (b.antes ? '' : ' disabled') + '>↑</button>' +
+      '<button class="btn small" data-a="down" title="Move down"' + (b.depois ? '' : ' disabled') + '>↓</button>' +
+      '<button class="btn small" data-a="ins">＋ Insert after</button>' +
+      '<button class="btn small" data-a="del" style="margin-left:auto">Remove</button></div><div id="blk-msg"></div>';
+    $('[data-a=txt]', d).onclick = editarTextos;
+    $('[data-a=up]', d).onclick = () => blocoAcao('move', { md: b.md, outro: b.antes }, 'Block moved up.');
+    $('[data-a=down]', d).onclick = () => blocoAcao('move', { md: b.md, outro: b.depois }, 'Block moved down.');
+    $('[data-a=del]', d).onclick = (e) => {
+      if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Click again to remove'; e.target.style.color = 'var(--err)'; return; }
+      blocoAcao('remove', { md: b.md }, 'Block removed. Ctrl+Z brings it back.');
+    };
+  } else {
+    d.innerHTML = '<div class="acts"><button class="btn small" data-a="ins">＋ Insert a block after this</button></div>';
+  }
+  $('[data-a=ins]', d).onclick = () => { insIdx = 0; showTab('inserir'); };
+  head.appendChild(d);
+  head.appendChild(el('div', { id: 'blk-edit' }));
+}
+
+// ---------------- right click: command menu ----------------
+// Cut/copy/paste/duplicate/delete work on blocks inserted by DreamCraft (the author's own text is
+// protected). Style commands (colors, copy/paste style, hide…) work on everything.
+// The clipboard is kept in the browser: copy on one page, paste on another.
+const clip = { get bloco() { try { return JSON.parse(localStorage.getItem('dc-clip') || 'null'); } catch { return null; } }, set bloco(v) { localStorage.setItem('dc-clip', JSON.stringify(v)); } };
+let estiloCopiado = null;
+const ESTILO = ['color', 'background-color', 'background-image', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'line-height', 'text-transform', 'text-align', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'box-shadow', 'opacity', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
+const COR_SITE = [['--accent', 'Accent'], ['--accent-2', 'Dark accent'], ['--cyan', 'Cyan'], ['--ok', 'Green'], ['--warn', 'Yellow'], ['--error', 'Red'], ['--text', 'Text'], ['--text-2', 'Text 2'], ['--muted', 'Muted'], ['--bg', 'Background'], ['--card', 'Card'], ['--border', 'Border']];
+const avisar = (t, ok = true) => alertMsg(t, ok);
+
+async function copiarBloco(cortar) {
+  const b = pick && pick.bloco;
+  if (!b || !b.inserido) return avisar('Only blocks inserted by DreamCraft can be ' + (cortar ? 'cut' : 'copied') + '. Edit the page text in your text editor.', false);
+  try {
+    const { html } = await api('/api/blocks/read', { md: b.md });
+    clip.bloco = { html, label: b.label };
+    if (cortar) blocoAcao('remove', { md: b.md }, 'Cut. Click where you want it and Paste (Ctrl+V).');
+    else avisar('Copied: ' + b.label + '. Paste it (Ctrl+V) after another block, on this or another page.');
+  } catch (e) { avisar(e.message, false); }
+}
+async function colarBloco(onde = 'depois') {
+  const c = clip.bloco;
+  if (!c) return avisar('Nothing copied yet. Right-click an inserted block › Copy.', false);
+  const b = pick && pick.bloco, t = pageInfo && pageInfo.texto;
+  const L = b ? { md: b.md, onde } : t ? { md: t.ultimo, onde: 'fim' } : null;
+  if (!L) return avisar('This page has no editable source to paste into.', false);
+  try { aposMudanca(await api('/api/blocks/insert', { ...L, html: c.html }), 'Pasted.'); } catch (e) { avisar(e.message, false); }
+}
+async function duplicarBloco() {
+  const b = pick && pick.bloco;
+  if (!b || !b.inserido) return avisar('Only blocks inserted by DreamCraft can be duplicated.', false);
+  try { const { html } = await api('/api/blocks/read', { md: b.md }); aposMudanca(await api('/api/blocks/insert', { md: b.md, onde: 'depois', html }), 'Duplicated.'); }
+  catch (e) { avisar(e.message, false); }
+}
+function excluirBloco() {
+  const b = pick && pick.bloco;
+  if (!b || !b.inserido) return avisar('Only blocks inserted by DreamCraft can be deleted. To take a site element out of view, use Hide.', false);
+  blocoAcao('remove', { md: b.md }, 'Deleted. Ctrl+Z brings it back.');
+}
+async function substituirElemento(arquivo, nome) {
+  const b = pick.bloco;
+  try { const { html: original } = await api('/api/blocks/read', { md: b.md }); blocoAcao('replace', { md: b.md, elemento: arquivo, original }, 'Trocado por: ' + nome + '.'); }
+  catch (e) { avisar(e.message, false); }
+}
+async function substituirBloco(html) {
+  const b = pick.bloco;
+  try { const { html: original } = await api('/api/blocks/read', { md: b.md }); blocoAcao('replace', { md: b.md, html: await comIcones(html), original }, 'Block replaced.'); }
+  catch (e) { avisar(e.message, false); }
+}
+function copiarEstilo() {
+  const r = findRule();
+  estiloCopiado = {};
+  for (const p of ESTILO) { const v = r && r.props[p] !== undefined ? r.props[p] : pick.computed[p]; if (v !== undefined && v !== '') estiloCopiado[p] = v; }
+  if (r) for (const [k, v] of Object.entries(r.props)) if (!k.startsWith('__')) estiloCopiado[k] = v;
+  avisar('Style copied from: ' + pick.label + '. Select another element › Paste style (Ctrl+Alt+V).');
+}
+function colarEstilo() {
+  if (!estiloCopiado) return avisar('No style copied yet.', false);
+  const out = { ...estiloCopiado };
+  // all four borders and corners (the computed style only gives the top/left one)
+  if (out['border-top-width']) { out['border-width'] = out['border-top-width']; out['border-style'] = out['border-top-style']; out['border-color'] = out['border-top-color']; delete out['border-top-width']; delete out['border-top-style']; delete out['border-top-color']; }
+  if (out['border-top-left-radius']) { out['border-radius'] = out['border-top-left-radius']; delete out['border-top-left-radius']; }
+  snap(true); setProps(out); renderEl(); avisar('Style pasted on: ' + pick.label + '. Ctrl+Z undoes it.');
+}
+function limparAjustes() {
+  const sels = pick.options.map((o) => o.sel);
+  const n = model.rules.filter((r) => sels.includes(r.sel)).length;
+  if (!n) return avisar('This element has no adjustments.', false);
+  snap(true); model.rules = model.rules.filter((r) => !sels.includes(r.sel)); changed(); renderEl();
+  avisar(n + ' adjustment(s) removed from this element. Ctrl+Z undoes it.');
+}
+const corVar = (k) => 'var(' + k + ')';
+function aplicarCor(tipo, v) {
+  if (tipo === 'texto') setProps({ color: v });
+  else if (tipo === 'fundo') setProps({ 'background-color': v, 'background-image': 'none' });
+  else { const w = num(getProp('border-width') ?? pick.computed['border-top-width']); setProps({ 'border-color': v, 'border-style': 'solid', 'border-width': (w || 2) + 'px' }); }
+  renderEl();
+}
+function abrirSecao(nome) {
+  showTab('el'); openSecs[nome] = true; renderEl();
+  const d = $$('#p-el details.sec').find((x) => x.querySelector('summary').textContent.startsWith(nome));
+  if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); const i = $('input, select, textarea', d); if (i) i.focus(); }
+}
+function inserirAqui(qual) {
+  insIdx = 0; showTab('inserir');
+  for (const k of Object.keys(openIns)) openIns[k] = k === qual;
+  renderInserir();
+  if (qual === 'icones') { const i = $('#p-inserir .icsearch input'); if (i) i.focus(); }
+}
+
+// ---- o menu ----
+const menuEl = el('div', { className: 'ctx', hidden: true });
+document.body.appendChild(menuEl);
+function fecharMenu() { menuEl.hidden = true; menuEl.innerHTML = ''; }
+function swatches(tipo) {
+  const sw = COR_SITE.map(([k, t]) => '<button class="sw" title="' + esc(t) + ' (' + esc(k) + ')" data-c="' + k + '" style="background:' + esc(siteVars[k] || '#000') + '"></button>').join('') +
+    '<button class="sw" title="White" data-c="#ffffff" style="background:#fff"></button><button class="sw" title="Transparent" data-c="transparent" style="background:repeating-conic-gradient(#888 0 25%,#ccc 0 50%) 0 0/8px 8px"></button>';
+  return { html: '<div class="sws" data-t="' + tipo + '">' + sw + '</div>', mais: tipo };
+}
+// items: [label, action | submenu[], { atalho, off, dica }] ; '-' = separator ; { html } = free content
+function itensMenu() {
+  const b = pick.bloco, ins = b && b.inserido, temClip = !!clip.bloco, md = !!(b || (pageInfo && pageInfo.texto));
+  const BL = CATEGORIAS.map((cat) => [cat, BLOCOS.filter((x) => x[2] === cat).map(([nome, arquivo]) => [nome, () => ins ? substituirElemento(arquivo, nome) : null])]);
+  return [
+    { titulo: pick.label },
+    ['Cut', () => copiarBloco(true), { atalho: 'Ctrl+X', off: !ins }],
+    ['Copy', () => copiarBloco(false), { atalho: 'Ctrl+C', off: !ins }],
+    ['Paste after', () => colarBloco('depois'), { atalho: 'Ctrl+V', off: !temClip || !md, dica: temClip ? clip.bloco.label : '' }],
+    ['Paste before', () => colarBloco('antes'), { off: !temClip || !b }],
+    ['Duplicate', duplicarBloco, { atalho: 'Ctrl+D', off: !ins }],
+    ['Delete', excluirBloco, { atalho: 'Delete', off: !ins }],
+    '-',
+    ['Fill (background)', [swatches('fundo'), ['More options…', () => abrirSecao('Fundo')], ['Gradient…', () => { setProps({ 'background-image': 'linear-gradient(135deg, var(--accent), var(--accent-2, #f0c9d1))' }); abrirSecao('Fundo'); }]]],
+    ['Text color', [swatches('texto'), ['More options…', () => abrirSecao('Text')]]],
+    ['Stroke (border)', [swatches('borda'), ['No stroke', () => { setProps({ 'border-style': 'none' }); renderEl(); }], ['More options…', () => abrirSecao('Border & corners')]]],
+    ['Shadow', [['Soft', () => { setProps({ 'box-shadow': '0px 8px 24px -10px rgba(0, 0, 0, 0.5)' }); renderEl(); }], ['Strong', () => { setProps({ 'box-shadow': '0px 18px 40px -12px rgba(0, 0, 0, 0.75)' }); renderEl(); }], ['Accent color glow', () => { setProps({ 'box-shadow': '0px 10px 30px -8px ' + (siteVars['--accent'] || '#d27d8e') }); renderEl(); }], ['No shadow', () => { setProps({ 'box-shadow': 'none' }); renderEl(); }], ['More options…', () => abrirSecao('Sombra')]]],
+    ['Copy style', copiarEstilo, { atalho: 'Ctrl+Alt+C' }],
+    ['Paste style', colarEstilo, { atalho: 'Ctrl+Alt+V', off: !estiloCopiado }],
+    ['Style from VectorCraft', () => { showTab('el'); renderEl(); trazerEstilo(); }],
+    '-',
+    ['Edit texts & links…', () => { showTab('el'); renderEl(); editarTextos(); }, { off: !ins }],
+    ['Link…', () => { showTab('el'); renderEl(); editarTextos(); }, { off: !ins, dica: ins ? '' : 'inserted blocks only' }],
+    ['Change icon…', () => { showTab('el'); renderEl(); editarTextos(); }, { off: !ins }],
+    ['Insert after', [['Ready-made block ▸ Insert tab', () => inserirAqui('blocos')], ['Icon…', () => inserirAqui('icones')], ['FigCraft component…', () => inserirAqui('figcraft')], ['Open FigCraft selection', () => { insIdx = 0; inserirFigCraft({}, 'window'); }]], { off: !md }],
+    ['Replace with', ins ? BL.concat([['VectorCraft artwork…', () => showTab('artes')]]) : [['VectorCraft artwork…', () => showTab('artes')]]],
+    '-',
+    ['Move up', () => blocoAcao('move', { md: b.md, outro: b.antes }, 'Moved up.'), { off: !ins || !b.antes }],
+    ['Move down', () => blocoAcao('move', { md: b.md, outro: b.depois }, 'Moved down.'), { off: !ins || !b.depois }],
+    ['Select the enclosing block', () => toFrame({ type: 'parent' }), { atalho: 'Esc' }],
+    ['Apply to', [['Only this one', () => escopo(2)], ['Like this, this page only', () => escopo(1)], ['Like this, on every page', () => escopo(0)]]],
+    '-',
+    ['Hide', () => { setProps({ display: 'none' }); renderEl(); avisar('Hidden. To show it again: Changes tab › ✕, or Ctrl+Z.'); }],
+    ['Hide on phones only', () => { const m = media; media = 'mobile'; setProps({ display: 'none' }); media = m; renderEl(); avisar('Hidden on phones.'); }],
+    ['Clear this element\'s adjustments', limparAjustes],
+    '-',
+    ['Properties…', () => { showTab('el'); renderEl(); }],
+    ['Advanced CSS…', () => abrirSecao('Advanced')],
+  ];
+}
+function escopo(i) { setScope(i); toFrame({ type: 'scope', sel: curSel() }); showTab('el'); renderEl(); }
+function montar(itens) {
+  const ul = el('div', { className: 'ctx-list' });
+  for (const it of itens) {
+    if (it === '-') { ul.appendChild(el('div', { className: 'ctx-sep' })); continue; }
+    if (it.titulo !== undefined) { ul.appendChild(el('div', { className: 'ctx-title', textContent: it.titulo })); continue; }
+    if (it.html) { // color swatches
+      const d = el('div', { className: 'ctx-free', innerHTML: it.html });
+      $$('.sw', d).forEach((s) => s.onclick = () => { const c = s.dataset.c; fecharMenu(); aplicarCor(it.mais, c.startsWith('--') ? corVar(c) : c); });
+      ul.appendChild(d); continue;
+    }
+    const [rot, acao, o = {}] = it;
+    const row = el('div', { className: 'ctx-item' + (o.off ? ' off' : '') + (Array.isArray(acao) ? ' sub' : '') });
+    row.innerHTML = '<span>' + esc(rot) + (o.dica ? ' <i>' + esc(o.dica) + '</i>' : '') + '</span>' + (o.atalho ? '<kbd>' + esc(o.atalho) + '</kbd>' : Array.isArray(acao) ? '<b>▸</b>' : '');
+    if (Array.isArray(acao)) row.appendChild(montar(acao));
+    else if (!o.off) row.onclick = (e) => { e.stopPropagation(); fecharMenu(); acao(); };
+    ul.appendChild(row);
+  }
+  return ul;
+}
+function abrirMenu(x, y) {
+  if (!pick) return;
+  const fr = frame.getBoundingClientRect();
+  menuEm(itensMenu(), fr.left + x, fr.top + y);
+}
+function menuEm(itens, left, top) {
+  menuEl.innerHTML = ''; menuEl.appendChild(montar(itens)); menuEl.hidden = false;
+  const m = menuEl.getBoundingClientRect();
+  if (left + m.width > innerWidth - 4) left = Math.max(4, left - m.width);
+  if (top + m.height > innerHeight - 4) top = Math.max(4, innerHeight - m.height - 4);
+  menuEl.style.left = left + 'px'; menuEl.style.top = top + 'px';
+  // submenus open toward the side that has room
+  menuEl.classList.toggle('esq', left + m.width * 2 > innerWidth);
+}
+document.addEventListener('mousedown', (e) => { if (!menuEl.hidden && !menuEl.contains(e.target)) fecharMenu(); });
+window.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === frame) fecharMenu(); }, 0));
+
+// shortcuts (in the panel or forwarded from the preview)
+function atalho(k, ctrl, shift, alt) {
+  k = k.toLowerCase();
+  if (k === 'escape' && !menuEl.hidden) { fecharMenu(); return true; }
+  if (ctrl && alt && k === 'c' && pick) { copiarEstilo(); return true; }
+  if (ctrl && alt && k === 'v' && pick) { colarEstilo(); return true; }
+  const ins = pick && pick.bloco && pick.bloco.inserido; // on the author's own text, Ctrl+C/X/D do nothing
+  if (ctrl && k === 'c' && ins) { copiarBloco(false); return true; }
+  if (ctrl && k === 'x' && ins) { copiarBloco(true); return true; }
+  if (ctrl && k === 'v' && clip.bloco) { colarBloco('depois'); return true; }
+  if (ctrl && k === 'd' && ins) { duplicarBloco(); return true; }
+  if (k === 'delete' && pick && pick.bloco && pick.bloco.inserido) { excluirBloco(); return true; }
+  if (ctrl && k === 'z') { shift ? redo() : undo(); return true; }
+  if (ctrl && k === 'y') { redo(); return true; }
+  if (ctrl && k === 's') { save(); return true; }
+  if (!ctrl && !alt && k === 'v') { setMode(true); return true; }
+  if (!ctrl && !alt && k === 'n') { setMode(false); return true; }
+  return false;
+}
+
+// ---------------- Library (like VectorCraft's) ----------------
+// Collapsible groups, thumbnails, rename with one click, drag to keep, move between groups
+// and insert into the page. It stays on this computer only (~/.local/share/dreamcraft).
+let biblio = null, libSel = null, libBusca = '';
+const T_LIB = 'application/x-dc-lib', T_HTML = 'application/x-dc-html', T_FC = 'application/x-dc-fc';
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const abaAtual = () => ($('.tabs button[aria-selected="true"]') || {}).dataset?.t || 'el';
+async function carregarBiblio() { if (!biblio) { try { biblio = await api('/api/library'); } catch (e) { biblio = { grupos: [] }; } } return biblio; }
+let libTimer = null;
+function salvarBiblio() {
+  clearTimeout(libTimer);
+  libTimer = setTimeout(() => { libTimer = null; api('/api/library', biblio).catch((e) => libAviso('!Could not save the library: ' + e.message)); }, 250);
+}
+window.addEventListener('pagehide', () => { if (libTimer) navigator.sendBeacon('/api/library', new Blob([JSON.stringify(biblio)], { type: 'application/json' })); });
+const itemDe = (id) => { for (const g of biblio.grupos) { const i = g.itens.find((x) => x.id === id); if (i) return i; } return null; };
+const grupoDoItem = (id) => biblio.grupos.find((g) => g.itens.some((x) => x.id === id));
+function libAviso(t, desfazer) {
+  const b = $('#lib-msg'); if (!b) return;
+  clearTimeout(libAviso.t);
+  b.innerHTML = t ? '<div class="msg ' + (t.startsWith('!') ? 'err' : 'ok') + '">' + esc(t.replace(/^!/, '')) + (desfazer ? ' <button class="btn small" type="button">Undo</button>' : '') + '</div>' : '';
+  if (desfazer) $('button', b).onclick = () => { desfazer(); };
+  if (t && !t.startsWith('!')) libAviso.t = setTimeout(() => { if (b.isConnected) b.innerHTML = ''; }, desfazer ? 12000 : 4500);
+}
+// keeps the state before something that deletes, for "Undo"
+function comDesfazer(texto, fazer) {
+  const antes = JSON.stringify(biblio);
+  fazer(); salvarBiblio(); renderBiblio();
+  libAviso(texto, () => { biblio = JSON.parse(antes); salvarBiblio(); renderBiblio(); libAviso('Undone.'); });
+}
+
+// block thumbnail: the site page scaled down, without scripts
+const MW = 520, MH = 347;
+const miniObs = new ResizeObserver((es) => { for (const e of es) { const f = e.target.firstElementChild; if (f) f.style.transform = 'scale(' + e.contentRect.width / MW + ')'; } });
+function miniatura(i) {
+  const th = el('div', { className: 'lib-th' + (i.tipo === 'html' ? ' site' : '') });
+  if (i.tipo === 'arquivo') th.innerHTML = '<img loading="lazy" src="/api/library/file/' + esc(i.arquivo) + '" alt="">';
+  else if (i.tipo === 'figcraft') th.innerHTML = '<img loading="lazy" src="/api/fc/thumb?r=' + encodeURIComponent(i.thumb || '') + '" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'FigCraft\'}))">';
+  else {
+    const f = el('iframe', { className: 'lib-mini', tabIndex: -1 });
+    f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true'); f.loading = 'lazy';
+    const css = ((pageInfo && pageInfo.css) || []).map((h) => '<link rel="stylesheet" href="' + esc(h) + '">').join('');
+    f.srcdoc = '<!doctype html><html><head><base href="' + esc(PREVIEW) + '/">' + css + '<style>html,body{margin:0!important;background:var(--bg,#ffffff)!important;overflow:hidden!important}body{width:' + MW + 'px;height:' + MH + 'px;display:flex!important;align-items:center;justify-content:center;padding:20px!important;box-sizing:border-box}body>*{max-width:100%;margin:0!important;flex:none}</style></head><body>' + i.html + '</body></html>';
+    // content fills the thumbnail: short texts grow, big blocks shrink
+    f.onload = () => { try {
+      const k = f.contentDocument.body.firstElementChild; if (!k) return;
+      k.style.width = 'max-content'; let r = k.getBoundingClientRect();
+      if (r.width > MW - 40) { k.style.width = ''; r = k.getBoundingClientRect(); }
+      const z = Math.min(2.5, (MW - 40) / r.width, (MH - 40) / r.height); if (z && Math.abs(z - 1) > .05) k.style.zoom = z;
+    } catch {} };
+    th.appendChild(f); miniObs.observe(th);
+  }
+  return th;
+}
+
+function renomear(span, atual, ok) {
+  const inp = el('input', { className: 'lib-ren', value: atual, spellcheck: false });
+  const arr = span.closest('[draggable]'); if (arr) arr.draggable = false;
+  span.replaceWith(inp); inp.focus(); inp.select();
+  let feito = false;
+  const fim = (salvar) => { if (feito) return; feito = true; const v = inp.value.trim().slice(0, 80); if (salvar && v && v !== atual) { ok(v); salvarBiblio(); } renderBiblio(); };
+  inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') fim(true); if (e.key === 'Escape') fim(false); };
+  inp.onblur = () => fim(true);
+  inp.onclick = inp.ondblclick = (e) => e.stopPropagation();
+}
+
+function libOnde() {
+  const b = $('#lib-onde'); if (!b) return;
+  const L = lugarAtual();
+  b.innerHTML = L ? 'Double-click an item: it goes <b>' + esc(L.label.charAt(0).toLowerCase() + L.label.slice(1)) + '</b>' : 'Click the page to choose where items go, or drag the item there.';
+}
+
+function renderBiblio() {
+  const p = $('#p-biblioteca');
+  if (!biblio) { p.innerHTML = '<div class="hint">Opening the library…</div>'; carregarBiblio().then(renderBiblio); return; }
+  const scroll = p.scrollTop; p.innerHTML = '';
+  const top = el('div', { className: 'lib-top' });
+  top.innerHTML = '<input class="lib-busca" type="search" placeholder="Search the library" spellcheck="false">' +
+    '<button class="btn icon" type="button" data-a="novo" title="New group"><img class="i" src="/api/icon/create_new_folder.svg" alt=""></button>' +
+    '<button class="btn icon" type="button" data-a="enviar" title="Upload images from your computer (SVG, PNG, JPG, WebP, GIF)"><img class="i" src="/api/icon/upload.svg" alt=""></button>' +
+    '<button class="btn icon" type="button" data-a="dobrar" title="' + (biblio.grupos.some((g) => g.aberto) ? 'Collapse all groups' : 'Expand all groups') + '"><img class="i" src="/api/icon/' + (biblio.grupos.some((g) => g.aberto) ? 'unfold_less' : 'unfold_more') + '.svg" alt=""></button>' +
+    '<input type="file" hidden multiple accept=".svg,.png,.jpg,.jpeg,.webp,.gif,.avif,image/*">';
+  p.appendChild(top);
+  const busca = $('.lib-busca', top); busca.value = libBusca;
+  busca.oninput = () => { libBusca = busca.value; const pos = busca.selectionStart; renderBiblio(); const b2 = $('#p-biblioteca .lib-busca'); b2.focus(); b2.setSelectionRange(pos, pos); };
+  const file = $('input[type=file]', top);
+  $('[data-a=novo]', top).onclick = () => { const g = { id: uid('g'), nome: 'New group', aberto: true, itens: [] }; biblio.grupos.unshift(g); salvarBiblio(); renderBiblio(); const s = $('#p-biblioteca .lib-grupo .lib-gnome'); if (s) renomear(s, g.nome, (v) => { g.nome = v; }); };
+  $('[data-a=enviar]', top).onclick = () => { file.dataset.g = ''; file.click(); };
+  $('[data-a=dobrar]', top).onclick = () => { const abrir = !biblio.grupos.some((g) => g.aberto); biblio.grupos.forEach((g) => { g.aberto = abrir; }); salvarBiblio(); renderBiblio(); };
+  file.onchange = () => { enviarArquivos(file.dataset.g || null, [...file.files]); file.value = ''; };
+  p.appendChild(el('div', { className: 'lib-onde', id: 'lib-onde' })); libOnde();
+  p.appendChild(el('div', { id: 'lib-msg' }));
+  const q = libBusca.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const casa = (i) => !q || i.nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q);
+  let algum = false;
+  for (const g of biblio.grupos) {
+    const its = g.itens.filter(casa);
+    if (q && !its.length) continue;
+    algum = true; p.appendChild(grupoEl(g, its, !!q));
+  }
+  if (!biblio.grupos.length) p.appendChild(el('div', { className: 'empty', innerHTML: 'No groups yet. Create one with the folder button, or drag something from the site here.' }));
+  else if (!algum) p.appendChild(el('div', { className: 'hint', textContent: 'Nothing with that name.' }));
+  if (biblio.grupos.length && biblio.grupos.every((g) => !g.itens.length)) p.appendChild(el('div', { className: 'empty lib-dica', innerHTML: '<b>To keep:</b> drag any site element into a group (it comes with all its properties: colors, fonts, borders, shadows…), a ready-made block or icon from the Insert tab, or images from your computer.<br><br><b>To use:</b> drag the item onto the page, or double-click it.' }));
+  p.scrollTop = scroll;
+}
+
+function grupoEl(g, its, buscando) {
+  const aberto = g.aberto || buscando;
+  const d = el('section', { className: 'lib-grupo' + (aberto ? ' aberto' : '') }); d.dataset.g = g.id;
+  const cab = el('div', { className: 'lib-cab' });
+  cab.innerHTML = '<button class="lib-seta" type="button" aria-expanded="' + aberto + '" title="' + (aberto ? 'Collapse' : 'Expand') + ' the group"><img class="i" src="/api/icon/chevron_right.svg" alt=""></button>' +
+    '<span class="lib-gnome" title="Click to rename">' + esc(g.nome) + '</span><span class="lib-n">' + g.itens.length + '</span>' +
+    '<button class="lib-gbtn" type="button" data-a="up" title="Upload images from your computer to this group"><img class="i" src="/api/icon/upload.svg" alt=""></button>' +
+    '<button class="lib-gbtn" type="button" data-a="del" title="Delete the group">✕</button>';
+  d.appendChild(cab);
+  $('.lib-seta', cab).onclick = () => { g.aberto = !aberto; salvarBiblio(); d.replaceWith(grupoEl(g, its, false)); };
+  const nm = $('.lib-gnome', cab); nm.onclick = () => renomear(nm, g.nome, (v) => { g.nome = v; });
+  $('[data-a=up]', cab).onclick = () => { const f = $('#p-biblioteca input[type=file]'); f.dataset.g = g.id; f.click(); };
+  const del = $('[data-a=del]', cab);
+  del.onclick = () => {
+    if (!g.itens.length) return comDesfazer('Group "' + g.nome + '" deleted.', () => { biblio.grupos = biblio.grupos.filter((x) => x !== g); });
+    if (del.dataset.c) return comDesfazer('Group "' + g.nome + '" and ' + g.itens.length + ' items deleted.', () => { biblio.grupos = biblio.grupos.filter((x) => x !== g); });
+    del.dataset.c = '1'; del.textContent = 'Delete ' + g.itens.length + ' items?'; del.classList.add('conf');
+    setTimeout(() => { if (del.isConnected) { delete del.dataset.c; del.textContent = '✕'; del.classList.remove('conf'); } }, 3500);
+  };
+  cab.oncontextmenu = (e) => { e.preventDefault(); menuEm([{ titulo: g.nome }, ['Rename', () => nm.click()], ['Upload images from your computer…', () => $('[data-a=up]', cab).click()], ['New group', () => $('#p-biblioteca [data-a=novo]').click()], ['Move group up', () => moverGrupo(g, -1), { off: biblio.grupos[0] === g }], ['Move group down', () => moverGrupo(g, 1), { off: biblio.grupos[biblio.grupos.length - 1] === g }], '-', ['Delete group', () => comDesfazer('Group "' + g.nome + '" deleted.', () => { biblio.grupos = biblio.grupos.filter((x) => x !== g); })]], e.clientX, e.clientY); };
+  if (aberto) {
+    const grid = el('div', { className: 'lib-itens' });
+    for (const i of its) grid.appendChild(itemEl(i));
+    if (!its.length) grid.appendChild(el('div', { className: 'lib-vazio', textContent: 'Drag items here' }));
+    d.appendChild(grid);
+  }
+  // drop here: keep, move between groups or upload files; a collapsed group opens if the drag lingers over it
+  d.ondragover = (e) => {
+    if (!aceita(e)) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = e.dataTransfer.types.includes(T_LIB) ? 'move' : 'copy';
+    d.classList.add('alvo');
+    $$('.lib-item.antes', d).forEach((x) => x.classList.remove('antes')); const it = e.target.closest('.lib-item'); if (it) it.classList.add('antes');
+    if (!aberto && !d._t) d._t = setTimeout(() => { g.aberto = true; salvarBiblio(); d.replaceWith(grupoEl(g, its, false)); }, 650);
+  };
+  d.ondragleave = (e) => { if (!d.contains(e.relatedTarget)) { d.classList.remove('alvo'); $$('.lib-item.antes', d).forEach((x) => x.classList.remove('antes')); clearTimeout(d._t); d._t = null; } };
+  d.ondrop = (e) => { e.preventDefault(); d.classList.remove('alvo'); clearTimeout(d._t); d._t = null; soltarNoGrupo(g.id, e); };
+  return d;
+}
+function moverGrupo(g, dir) { const a = biblio.grupos, i = a.indexOf(g), j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; salvarBiblio(); renderBiblio(); }
+
+function itemEl(i) {
+  const b = el('div', { className: 'lib-item' + (libSel === i.id ? ' sel' : ''), draggable: true, tabIndex: 0, title: i.nome + '\nDrag onto the page to insert, or double-click.' });
+  b.dataset.i = i.id;
+  b.appendChild(miniatura(i));
+  const nm = el('span', { className: 'lib-inome', textContent: i.nome, title: 'Click to rename' });
+  b.appendChild(nm);
+  nm.onclick = (e) => { e.stopPropagation(); renomear(nm, i.nome, (v) => { i.nome = v; }); };
+  b.onclick = () => { libSel = i.id; $$('#p-biblioteca .lib-item.sel').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); b.focus(); };
+  b.ondblclick = () => inserirItem(i, lugarAtual());
+  b.oncontextmenu = (e) => { e.preventDefault(); b.click(); menuItem(i, nm, e.clientX, e.clientY); };
+  b.onkeydown = (e) => {
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.stopPropagation(); e.preventDefault(); excluirItem(i); }
+    else if (e.key === 'Enter') { e.stopPropagation(); inserirItem(i, lugarAtual()); }
+    else if (e.key === 'F2') { e.stopPropagation(); e.preventDefault(); nm.click(); }
+  };
+  b.ondragstart = (e) => { e.dataTransfer.setData(T_LIB, i.id); e.dataTransfer.effectAllowed = 'copyMove'; b.classList.add('arrastando'); mostrarSoltar(true); };
+  b.ondragend = () => { b.classList.remove('arrastando'); mostrarSoltar(false); };
+  return b;
+}
+function excluirItem(i) { comDesfazer('"' + i.nome + '" deleted from the library.', () => { const g = grupoDoItem(i.id); g.itens = g.itens.filter((x) => x !== i); }); }
+function menuItem(i, nm, x, y) {
+  const L = lugarAtual(), g = grupoDoItem(i.id);
+  menuEm([{ titulo: i.nome },
+    ['Insert into the page', () => inserirItem(i, L), { atalho: 'Enter', off: !L, dica: L ? '' : 'click the page first' }],
+    ['Rename', () => nm.click(), { atalho: 'F2' }],
+    ['Duplicate', () => { const c = { ...JSON.parse(JSON.stringify(i)), id: uid('i'), nome: i.nome + ' (copy)' }; g.itens.splice(g.itens.indexOf(i) + 1, 0, c); salvarBiblio(); renderBiblio(); }],
+    ['Move to', biblio.grupos.filter((x) => x !== g).map((x) => [x.nome, () => moverItem(i.id, x.id, null)]).concat([['New group…', () => { const n = { id: uid('g'), nome: 'New group', aberto: true, itens: [] }; biblio.grupos.push(n); moverItem(i.id, n.id, null); }]])],
+    ['Copy the HTML code', () => navigator.clipboard.writeText(i.html).then(() => libAviso('HTML copied.')), { off: i.tipo !== 'html' }],
+    '-',
+    ['Delete', () => excluirItem(i), { atalho: 'Delete' }]], x, y);
+}
+
+const aceita = (e) => [T_LIB, T_HTML, T_FC, 'Files'].some((t) => e.dataTransfer.types.includes(t));
+async function soltarNoGrupo(gid, e) {
+  const dt = e.dataTransfer, antes = (e.target.closest && e.target.closest('.lib-item') || {}).dataset?.i || null;
+  const id = dt.getData(T_LIB);
+  if (id) return moverItem(id, gid, antes);
+  const h = dt.getData(T_HTML);
+  if (h) { const o = JSON.parse(h); return adicionarItens(gid, [{ tipo: 'html', html: await comIcones(o.html), nome: o.nome }], antes); }
+  const f = dt.getData(T_FC);
+  if (f) return adicionarItens(gid, [{ tipo: 'figcraft', ...JSON.parse(f) }], antes);
+  if (dt.files && dt.files.length) return enviarArquivos(gid, [...dt.files], antes);
+}
+function moverItem(id, gid, antes) {
+  if (id === antes) return;
+  const de = grupoDoItem(id), para = biblio.grupos.find((x) => x.id === gid) || biblio.grupos[0];
+  if (!de || !para) return;
+  const i = de.itens.find((x) => x.id === id);
+  de.itens = de.itens.filter((x) => x !== i);
+  const pos = antes ? para.itens.findIndex((x) => x.id === antes) : -1;
+  para.itens.splice(pos < 0 ? para.itens.length : pos, 0, i); para.aberto = true;
+  salvarBiblio(); renderBiblio();
+  if (de !== para) libAviso('"' + i.nome + '" moved to "' + para.nome + '".');
+}
+async function adicionarItens(gid, novos, antes) {
+  await carregarBiblio();
+  let g = biblio.grupos.find((x) => x.id === gid) || biblio.grupos[0];
+  if (!g) { g = { id: uid('g'), nome: 'My assets', aberto: true, itens: [] }; biblio.grupos.push(g); }
+  const its = novos.map((n) => ({ id: uid('i'), criado: Date.now(), ...n }));
+  const pos = antes ? g.itens.findIndex((x) => x.id === antes) : -1;
+  g.itens.splice(pos < 0 ? g.itens.length : pos, 0, ...its); g.aberto = true;
+  salvarBiblio(); showTab('biblioteca');
+  libAviso('Kept in "' + g.nome + '": ' + its.map((x) => x.nome).join(', ') + '.');
+}
+async function enviarArquivos(gid, files, antes) {
+  const novos = [];
+  libAviso('Uploading ' + files.length + ' file(s)…');
+  for (const f of files) {
+    if (f.size > 25e6) { libAviso('!' + f.name + ': larger than 25 MB.'); continue; }
+    try { const r = await api('/api/library/upload', f, { raw: true, headers: { 'x-name': encodeURIComponent(f.name), 'content-type': 'application/octet-stream' } }); novos.push({ tipo: 'arquivo', arquivo: r.arquivo, nome: r.nome }); }
+    catch (e) { libAviso('!' + f.name + ': ' + e.message); return; }
+  }
+  if (novos.length) adicionarItens(gid, novos, antes);
+}
+
+async function inserirItem(i, L) {
+  if (!L) return libAviso('!First click the page to choose where the item goes, or drag the item there.');
+  libAviso('Inserting "' + i.nome + '"…');
+  try {
+    let r;
+    if (i.tipo === 'figcraft') r = await api('/api/blocks/figcraft', { arquivo: i.fcArquivo, id: i.fcId, md: L.md, onde: L.onde });
+    else {
+      let html;
+      if (i.tipo === 'arquivo') {
+        const { src } = await api('/api/library/use', { arquivo: i.arquivo });
+        // natural size (SVG without size: 240 px wide), so the image doesn't fill the whole column
+        const im = new Image(); im.src = '/api/library/file/' + i.arquivo; await im.decode().catch(() => {});
+        let w = im.naturalWidth, h = im.naturalHeight;
+        if (/\.svg$/.test(i.arquivo) || !w) { const k = w && h ? h / w : 1; w = 240; h = Math.round(240 * k); }
+        html = '<figure class="dc-block dc-img"><img src="' + esc(src) + '" alt="' + esc(i.nome) + '" width="' + w + '" height="' + h + '" loading="lazy"></figure>';
+      }
+      else html = /^<[a-z0-9-]+\b[^>]*\bclass="dc-block[\s"]/i.test(i.html.split('\n')[0]) ? i.html : '<div class="dc-block dc-lib">\n' + i.html + '\n</div>';
+      r = await api('/api/blocks/insert', { md: L.md, onde: L.onde, html });
+    }
+    aposMudanca(r, 'Inserted from the library: ' + i.nome + '. Ctrl+Z undoes it.');
+  } catch (e) { libAviso('!' + e.message); }
+}
+
+// dragging from the library onto the page: a layer over the preview receives the drop
+const soltarEl = el('div', { className: 'stage-soltar', hidden: true });
+document.body.appendChild(soltarEl);
+function mostrarSoltar(on) {
+  if (on) { const r = $('#stage').getBoundingClientRect(); Object.assign(soltarEl.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); }
+  soltarEl.hidden = !on; if (!on) toFrame({ type: 'alvo', x: null });
+}
+const noFrame = (e) => { const fr = frame.getBoundingClientRect(); return { x: e.clientX - fr.left, y: e.clientY - fr.top }; };
+soltarEl.ondragover = (e) => { if (!e.dataTransfer.types.includes(T_LIB)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; toFrame({ type: 'alvo', ...noFrame(e) }); };
+soltarEl.ondragleave = () => toFrame({ type: 'alvo', x: null });
+soltarEl.ondrop = (e) => { e.preventDefault(); const id = e.dataTransfer.getData(T_LIB); mostrarSoltar(false); if (id) toFrame({ type: 'solta', id, ...noFrame(e) }); };
+function soltouNaPagina(m) {
+  const i = biblio && itemDe(m.id); if (!i) return;
+  const t = pageInfo && pageInfo.texto;
+  inserirItem(i, m.bloco ? { md: m.bloco.md, onde: 'depois' } : t ? { md: t.ultimo, onde: 'fim' } : null);
+}
+
+// dragging a preview element into the library (the drag arrives from the page as messages)
+let arrastoPrev = null;
+const fantasma = el('div', { className: 'lib-fantasma', hidden: true }); document.body.appendChild(fantasma);
+async function arrastoDaPrevia(m) {
+  const fr = frame.getBoundingClientRect(), x = fr.left + m.x, y = fr.top + m.y;
+  if (m.fase === 'inicio') {
+    if (!m.item) { alertMsg('That element is too large for the library.'); return; }
+    arrastoPrev = { item: m.item, aba: abaAtual() };
+    await carregarBiblio(); if (abaAtual() !== 'biblioteca') showTab('biblioteca');
+    fantasma.textContent = '＋ ' + m.item.nome; fantasma.hidden = false;
+  }
+  if (!arrastoPrev) return;
+  Object.assign(fantasma.style, { left: x + 'px', top: y + 'px' });
+  const alvo = document.elementFromPoint(x, y);
+  const g = alvo && alvo.closest('.lib-grupo'), ok = !!(alvo && alvo.closest('#p-biblioteca, .tabs button[data-t=biblioteca]'));
+  $$('.lib-grupo.alvo').forEach((q) => q !== g && q.classList.remove('alvo')); if (g) g.classList.add('alvo');
+  fantasma.classList.toggle('ok', ok);
+  if (m.fase === 'fim') {
+    fantasma.hidden = true; $$('.lib-grupo.alvo').forEach((q) => q.classList.remove('alvo'));
+    const a = arrastoPrev; arrastoPrev = null;
+    if (!m.cancelou && ok) adicionarItens(g ? g.dataset.g : null, [{ tipo: 'html', html: a.item.html, nome: a.item.nome }], (alvo.closest('.lib-item') || {}).dataset?.i || null);
+    else if (a.aba !== 'biblioteca') showTab(a.aba); // dropped elsewhere: go back to where it was
+  }
+}
+
+// ---------------- Site colors tab ----------------
+const VAR_NAMES = { '--bg': 'Page background', '--bg-2': 'Alternate background', '--card': 'Cards', '--card-2': 'Cards (highlight)', '--border': 'Borders', '--border-soft': 'Soft borders', '--text': 'Main text', '--text-2': 'Secondary text', '--muted': 'Muted text', '--faint': 'Faint text', '--accent': 'Accent color', '--accent-2': 'Dark accent', '--cyan': 'Cyan', '--ok': 'Green (success)', '--error': 'Red (error)', '--warn': 'Yellow (warning)', '--gradient': 'Button gradient', '--radius': 'Corners', '--radius-sm': 'Small corners', '--max': 'Content width', '--shadow': 'Card shadow' };
+function renderCores() {
+  const p = $('#p-cores');
+  if (!Object.keys(siteVars).length) { p.innerHTML = '<div class="empty">Loading…</div>'; return; }
+  p.innerHTML = '<div class="hint">Changes the color across <b>the whole site</b> at once, like global swatches in Illustrator.</div>';
+  const box = el('div', { className: 'ctrls' }); p.appendChild(box);
+  const val = (k) => model.vars[k] ?? siteVars[k];
+  const setVar = (k, v) => { snap(); if (v === null) delete model.vars[k]; else model.vars[k] = v; changed(); };
+  for (const k of Object.keys(siteVars)) {
+    if (!VAR_NAMES[k]) continue;
+    const v = val(k), name = VAR_NAMES[k];
+    let r;
+    if (/gradient/.test(v)) {
+      const g = parseGradient(v) || { angle: 135, c1: parseColor('#d27d8e'), c2: parseColor('#f0c9d1') };
+      const w = () => setVar(k, 'linear-gradient(' + g.angle + 'deg, ' + colorOut(g.c1.hex, g.c1.a) + ' 0%, ' + colorOut(g.c2.hex, g.c2.a) + ' 100%)');
+      const a = el('input', { type: 'color', value: g.c1.hex }), b = el('input', { type: 'color', value: g.c2.hex });
+      const an = el('input', { type: 'number', value: g.angle, step: 5, title: 'Angle' });
+      a.oninput = () => { g.c1 = parseColor(a.value); w(); r.classList.add('set'); }; b.oninput = () => { g.c2 = parseColor(b.value); w(); r.classList.add('set'); }; an.oninput = () => { g.angle = +an.value; w(); r.classList.add('set'); };
+      r = row(name, [], [a, b, an, el('span', { className: 'unit', textContent: '°' })]);
+    } else if (/^(#|rgb)/.test(v)) {
+      const c = parseColor(v);
+      const pk = el('input', { type: 'color', value: c.hex }), hx = el('input', { type: 'text', className: 'hex', value: c.hex }), al = el('input', { type: 'number', className: 'alpha', min: 0, max: 100, step: 5, value: Math.round(c.a * 100) });
+      const w = () => { setVar(k, colorOut(pk.value, num(al.value, 100) / 100)); r.classList.add('set'); };
+      pk.oninput = () => { hx.value = pk.value; w(); }; hx.onchange = () => { const q = parseColor(hx.value); pk.value = q.hex; hx.value = q.hex; w(); }; al.oninput = w;
+      r = row(name, [], [pk, hx, al, el('span', { className: 'unit', textContent: '%' })]);
+    } else if (/^[\d.]+px$/.test(v)) {
+      const max = k === '--max' ? 1800 : 60;
+      const rg = el('input', { type: 'range', min: 0, max, value: num(v) }), nb = el('input', { type: 'number', value: num(v) });
+      const w = (n) => { setVar(k, n + 'px'); r.classList.add('set'); };
+      rg.oninput = () => { nb.value = rg.value; w(rg.value); }; nb.oninput = () => { rg.value = nb.value; w(nb.value); };
+      r = row(name, [], [rg, nb, el('span', { className: 'unit', textContent: 'px' })]);
+    } else continue;
+    r.classList.toggle('set', model.vars[k] !== undefined);
+    r.querySelector('.reset').onclick = () => { setVar(k, null); renderCores(); };
+    box.appendChild(r);
+  }
+}
+
+// ---------------- aba Fontes ----------------
+// Fonts from ArtCraft and the free catalog (Fontsource: Google Fonts and others licensed for the web).
+// The file is downloaded into the site (/dreamcraft/fonts/): visitors never call Google.
+const CAT_NOME = { 'sans-serif': 'Sans serif', serif: 'Serif', display: 'Display', handwriting: 'Handwriting', monospace: 'Monospace', 'slab-serif': 'Slab serif', other: 'Other' };
+const fallback = (cat) => cat === 'serif' || cat === 'slab-serif' ? 'Georgia, serif' : cat === 'monospace' ? 'ui-monospace, monospace' : cat === 'handwriting' ? 'cursive' : 'system-ui, sans-serif';
+const fontStack = (fam) => { const f = model.fonts.find((x) => x.family === fam); return '"' + fam + '", ' + fallback(f && f.cat); };
+const familias = () => [...new Set(model.fonts.map((f) => f.family))];
+let fCat = null, fArt = null, fBusca = '', fTipo = '', fMostrar = 40, fTexto = localStorage.getItem('dc-ftexto') || 'Sphinx of black quartz — Ação, niño 123';
+const fPrev = new Set();
+// ArtCraft fonts: the file already on this computer (fast, no internet needed)
+function previaLocal(id, dir) {
+  if (fPrev.has(id)) return;
+  fPrev.add(id);
+  $('#fprev').textContent += '@font-face{font-family:"fp-' + id + '";src:url("/api/fonts/preview/' + dir + '");font-display:swap}';
+}
+function previa(id, variable, weights) { // loaded only in the panel, to show the font
+  if (fPrev.has(id)) return;
+  fPrev.add(id);
+  const u = 'https://cdn.jsdelivr.net/fontsource/fonts/' + id + '@latest/latin-' + ((weights && weights.length ? weights : [400]).reduce((a, b) => Math.abs(b - 400) < Math.abs(a - 400) ? b : a)) + '-normal.woff2';
+  $('#fprev').textContent += '@font-face{font-family:"fp-' + id + '";src:url("' + u + '") format("woff2");font-display:swap}';
+}
+function usarNoSite(fam) {
+  snap(true);
+  for (const sel of ['body', 'body button, body input, body select, body textarea']) {
+    let r = model.rules.find((x) => x.sel === sel && x.media === 'all');
+    if (!r) { r = { sel, label: sel === 'body' ? 'Whole page' : 'Buttons and fields', media: 'all', props: {} }; model.rules.push(r); }
+    r.props['font-family'] = fontStack(fam);
+  }
+  changed();
+}
+async function adicionarFonte(body, fam, cat, msg) {
+  msg.innerHTML = '<div class="msg">Downloading ' + esc(fam) + '…</div>';
+  try {
+    const { entradas } = await api('/api/fonts/add', body);
+    if (!entradas.length) throw new Error('No file was downloaded.');
+    snap(true);
+    model.fonts = model.fonts.filter((f) => f.family !== fam).concat(entradas.map((e) => ({ ...e, cat })));
+    changed(); renderFontes(fam + ' added to the site. Use it in Element › Text › Font, or "Use site-wide".');
+  } catch (e) { msg.innerHTML = '<div class="msg err">' + esc(e.message) + '</div>'; }
+}
+function linhaFonte(c, msg) {
+  const no = familias().includes(c.family);
+  const li = el('li');
+  const meta = [CAT_NOME[c.cat] || '', c.variable ? 'variable (all weights)' : c.weights && c.weights.length ? c.weights.length + ' weight' + (c.weights.length > 1 ? 's' : '') : '', c.license].filter(Boolean).join(' · ');
+  li.innerHTML = '<div class="grow"><div class="fp" style="font-family:\'fp-' + esc(c.id || c.dir) + '\', system-ui">' + esc(fTexto) + '</div><div class="sub">' + esc(c.family) + ' · ' + esc(meta) + '</div></div>' +
+    (no ? '<span class="tag">on the site ✓</span>' : '<button class="btn small">Add</button>');
+  if (c.dir) previaLocal(c.id || c.dir, c.dir); else if (c.id) previa(c.id, c.variable, c.weights);
+  const b = $('button', li);
+  if (b) b.onclick = () => adicionarFonte(c.id ? { id: c.id } : { family: c.family, dir: c.dir }, c.family, c.cat, msg);
+  return li;
+}
+function renderFontes(aviso = '') {
+  const p = $('#p-fontes');
+  const sc = p.scrollTop;
+  p.innerHTML = '<style id="fprev"></style>';
+  fPrev.clear();
+  p.appendChild(el('div', { className: 'hint', innerHTML: 'Free web fonts. When you add one, the file goes <b>into the site</b> (nothing is loaded from Google, visitors are not tracked).' }));
+  const msg = el('div'); p.appendChild(msg);
+  if (aviso) msg.innerHTML = '<div class="msg ok">' + esc(aviso) + '</div>';
+
+  // fonts already on the site
+  const fams = familias();
+  if (fams.length) {
+    p.appendChild(el('div', { className: 'hint', innerHTML: '<b>No site</b>' }));
+    const ul = el('ul', { className: 'list' });
+    for (const fam of fams) {
+      const fs = model.fonts.filter((f) => f.family === fam);
+      const li = el('li');
+      li.innerHTML = '<div class="grow"><div class="fp" style="font-family:\'' + esc(fam) + '\'">' + esc(fTexto) + '</div><div class="sub">' + esc(fam) + ' · ' + fs.length + ' file' + (fs.length > 1 ? 's' : '') + '</div></div>' +
+        '<button class="btn small" title="Use on the whole site">Use site-wide</button><button class="x" title="Remove from the site">✕</button>';
+      $('.btn', li).onclick = () => usarNoSite(fam);
+      $('.x', li).onclick = (e) => {
+        const x = e.currentTarget;
+        if (x.dataset.sure !== '1') { x.dataset.sure = '1'; x.textContent = 'Click again to remove'; x.style.fontSize = '11px'; x.style.color = 'var(--err)'; return; }
+        snap(true);
+        model.fonts = model.fonts.filter((q) => q.family !== fam);
+        model.rules.forEach((r) => { if ((r.props['font-family'] || '').includes('"' + fam + '"')) delete r.props['font-family']; });
+        model.rules = model.rules.filter((r) => Object.keys(r.props).length);
+        changed(); renderFontes(fam + ' removed from the site. Ctrl+Z brings it back.');
+      };
+      ul.appendChild(li);
+    }
+    p.appendChild(ul);
+  }
+
+  // search
+  const bar = el('div', { className: 'pad', style: 'padding-top:10px' });
+  bar.innerHTML = '<input class="fsearch" placeholder="Search fonts (e.g. Poppins, Playfair, mono)" value="' + esc(fBusca) + '">' +
+    '<div class="bset">' + [['', 'All'], ['sans-serif', 'Sans'], ['serif', 'Serif'], ['display', 'Display'], ['handwriting', 'Script'], ['monospace', 'Mono']].map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (fTipo === v) + '">' + t + '</button>').join('') + '</div>' +
+    '<input class="ftexto" value="' + esc(fTexto) + '" title="Sample text">';
+  p.appendChild(bar);
+  const busca = $('.fsearch', bar);
+  let t; busca.oninput = () => { clearTimeout(t); t = setTimeout(() => { fBusca = busca.value; fMostrar = 40; listas(); }, 200); };
+  $$('.bset button', bar).forEach((b) => b.onclick = () => { fTipo = b.dataset.v; fMostrar = 40; $$('.bset button', bar).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); listas(); });
+  $('.ftexto', bar).oninput = (e) => { fTexto = e.target.value || 'Aa Bb 123'; localStorage.setItem('dc-ftexto', fTexto); $$('#p-fontes .fp').forEach((x) => x.textContent = fTexto); };
+  const caixa = el('div'); p.appendChild(caixa);
+  const filtra = (l) => { const q = semAcento(fBusca); return l.filter((c) => (!fTipo || c.cat === fTipo || (fTipo === 'serif' && c.cat === 'slab-serif')) && (!q || semAcento(c.family).includes(q) || (q === 'mono' && c.cat === 'monospace'))); };
+  function listas() {
+    caixa.innerHTML = '';
+    // from ArtCraft: the same fonts used in FigCraft and VectorCraft
+    const a = el('details', { className: 'sec', open: true });
+    a.innerHTML = '<summary>From ArtCraft' + (fArt ? ' (' + fArt.length + ')' : '') + '</summary>';
+    caixa.appendChild(a);
+    if (!fArt) { a.appendChild(el('div', { className: 'hint', textContent: 'Reading…' })); api('/api/fonts/artcraft').then((r) => { fArt = r.lista; listas(); }, (e) => { fArt = []; a.appendChild(el('div', { className: 'msg err', textContent: e.message })); }); }
+    else {
+      const l = filtra(fArt);
+      if (!fArt.length) a.appendChild(el('div', { className: 'hint', textContent: 'No fonts downloaded by the Craft apps yet. In FigCraft: Text › Missing fonts.' }));
+      else if (!l.length) a.appendChild(el('div', { className: 'hint', textContent: 'None match this filter.' }));
+      const ul = el('ul', { className: 'list' }); l.forEach((c) => ul.appendChild(linhaFonte(c, msg))); a.appendChild(ul);
+    }
+    // catalog
+    const g = el('details', { className: 'sec', open: true });
+    g.innerHTML = '<summary>Free catalog' + (fCat ? ' (' + fCat.length + ')' : '') + '</summary>';
+    caixa.appendChild(g);
+    if (!fCat) { g.appendChild(el('div', { className: 'hint', textContent: 'Loading the catalog…' })); api('/api/fonts/catalog').then((r) => { fCat = r.lista; listas(); }, (e) => { g.appendChild(el('div', { className: 'msg err', textContent: e.message })); }); return; }
+    const l = filtra(fCat);
+    const ul = el('ul', { className: 'list' }); l.slice(0, fMostrar).forEach((c) => ul.appendChild(linhaFonte(c, msg))); g.appendChild(ul);
+    if (l.length > fMostrar) { const b = el('button', { className: 'btn', textContent: 'Show more (' + (l.length - fMostrar) + ')', style: 'margin:10px 14px' }); b.onclick = () => { fMostrar += 60; listas(); }; g.appendChild(b); }
+    if (!l.length) g.appendChild(el('div', { className: 'hint', textContent: 'No font with that name.' }));
+  }
+  listas();
+
+  // your own file
+  const up = el('details', { className: 'sec' });
+  up.innerHTML = '<summary>Upload a font file</summary><div class="form" style="border:0;padding-top:0"><input type="file" id="font-file" accept=".woff2,.woff,.ttf,.otf" multiple>' +
+    '<div class="hint" style="padding:0">Prefer .woff2 (lighter). Only use fonts licensed for the web (OFL, Apache, purchased with a web license…).</div><div id="font-msg"></div></div>';
+  p.appendChild(up);
+  $('#font-file', up).onchange = async (e) => {
+    const m = $('#font-msg', up);
+    for (const file of e.target.files) {
+      try {
+        m.innerHTML = '<div class="msg">Uploading ' + esc(file.name) + '…</div>';
+        const r = await api('/api/font', file, { raw: true, headers: { 'x-name': encodeURIComponent(file.name), 'content-type': 'application/octet-stream' } });
+        snap(true);
+        model.fonts = model.fonts.filter((f) => f.file !== r.file); model.fonts.push({ family: r.family, file: r.file });
+        changed();
+      } catch (err) { m.innerHTML = '<div class="msg err">' + esc(err.message) + '</div>'; return; }
+    }
+    renderFontes('Font uploaded.');
+  };
+  p.appendChild(el('style', { textContent: model.fonts.map((f) => '@font-face{font-family:"' + clean(f.family) + '";src:url("' + PREVIEW + clean(f.file) + '")' + (f.weight ? ';font-weight:' + clean(f.weight) : '') + (f.style ? ';font-style:' + clean(f.style) : '') + '}').join('') }));
+  p.scrollTop = sc;
+}
+
+// ---------------- Art tab (VectorCraft) ----------------
+let foundFiles = null;
+function renderArtes(msg = '') {
+  const p = $('#p-artes');
+  const size = pick ? pick.size : [1200, 400];
+  p.innerHTML = '<div class="hint"><b>VectorCraft</b> artwork linked to the site. Edit it in VectorCraft and save (Ctrl+S): it is exported automatically and updates here.</div>' + (msg ? '<div class="msg ' + (msg.startsWith('!') ? 'err' : 'ok') + '">' + esc(msg.replace(/^!/, '')) + '</div>' : '');
+  for (const [nome, a] of Object.entries(artes)) {
+    const d = el('div', { className: 'art' });
+    d.innerHTML = '<div class="name">' + esc(nome) + (a.url ? ' <span class="tag">' + esc(a.url.split('.').pop().toUpperCase()) + '</span>' : '') + '</div>' +
+      '<div class="thumb">' + (a.url ? '<img src="' + PREVIEW + esc(a.url) + '?v=' + (a.exportada || 0) + '" alt="">' : 'not exported yet') + '</div>' +
+      '<div class="file">' + esc(a.arquivo) + '</div><div class="acts">' +
+      '<button class="btn small" data-a="open">✎ Edit in VectorCraft</button>' +
+      '<button class="btn small" data-a="bg"' + (pick ? '' : ' disabled title="Select an element on the site first"') + '>Use as background</button>' +
+      '<button class="btn small" data-a="replace"' + (pick ? '' : ' disabled title="Select an element on the site first"') + ' title="The artwork takes the place of the element content (e.g. swap the logo)">Replace element</button>' +
+      '<button class="btn small" data-a="export" title="Export again now">⟳</button>' +
+      '<button class="btn small" data-a="remove" title="Unlink from the site (the .vectorcraft file is not deleted)">Unlink</button></div>';
+    d.querySelector('[data-a=open]').onclick = () => api('/api/vc/open', { nome }).then(() => renderArtes('Opening ' + nome + ' in VectorCraft…'), (e) => renderArtes('!' + e.message));
+    d.querySelector('[data-a=export]').onclick = () => api('/api/vc/export', { nome }).then((r) => { artes = r.artes; pushCSS(); renderArtes('Exported.'); }, (e) => renderArtes('!' + e.message));
+    d.querySelector('[data-a=bg]').onclick = () => { snap(true); setProps({ 'background-image': 'art:' + nome, 'background-size': 'cover', 'background-position': 'center', 'background-repeat': 'no-repeat', __hideChildren: null }); renderEl(); renderArtes('Artwork applied as the background of: ' + pick.label + '. Adjust the scope in the Element tab.'); };
+    d.querySelector('[data-a=replace]').onclick = () => { snap(true); setProps({ 'background-image': 'art:' + nome, 'background-size': 'contain', 'background-position': 'center', 'background-repeat': 'no-repeat', __hideChildren: '1' }); renderEl(); renderArtes('The artwork now replaces: ' + pick.label + '.'); };
+    d.querySelector('[data-a=remove]').onclick = (e) => {
+      if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Click again to unlink'; return; }
+      api('/api/vc/remove', { nome }).then((r) => { artes = r.artes; snap(true); model.rules.forEach((x) => { if ((x.props['background-image'] || '') === 'art:' + nome) { delete x.props['background-image']; delete x.props.__hideChildren; } }); changed(); renderArtes('Unlinked.'); }, (er) => renderArtes('!' + er.message));
+    };
+    p.appendChild(d);
+  }
+  const f = el('div', { className: 'form' });
+  f.innerHTML = '<h4>New artwork in VectorCraft</h4><input id="na-nome" placeholder="name (e.g. home-banner)" pattern="[a-z0-9-]+">' +
+    '<div class="two"><input id="na-w" type="number" value="' + size[0] + '" title="Width (px)"><input id="na-h" type="number" value="' + size[1] + '" title="Height (px)"></div>' +
+    '<div class="hint" style="padding:0">' + (pick ? 'Size of the selected element (' + esc(pick.label) + ').' : 'Tip: select the spot on the site where the artwork goes first, so it starts at the right size.') + '</div>' +
+    '<button class="btn primary" id="na-go">Create and open in VectorCraft</button>';
+  p.appendChild(f);
+  $('#na-go', f).onclick = () => {
+    const nome = $('#na-nome', f).value.trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(nome)) return renderArtes('!Use a name with lowercase letters, digits and hyphens (e.g. home-banner).');
+    renderArtes('Creating ' + nome + '…');
+    api('/api/vc/new', { nome, largura: +$('#na-w', f).value, altura: +$('#na-h', f).value }).then((r) => { artes = r.artes; renderArtes('Created and opened in VectorCraft. Draw and save (Ctrl+S).'); }, (e) => renderArtes('!' + e.message));
+  };
+  const g = el('div', { className: 'form' });
+  g.innerHTML = '<h4>Link a file you already have</h4>' + (foundFiles === null ? '<button class="btn" id="lf-find">Find .vectorcraft files</button>' :
+    '<select id="lf-file">' + foundFiles.map((x) => '<option value="' + esc(x) + '">' + esc(x.replace(/^\/home\/[^/]+\//, '~/').replace(/^\/(run\/)?media\/[^/]+\//, '')) + '</option>').join('') + '</select>' +
+    '<input id="lf-nome" placeholder="name on the site (e.g. banner)"><button class="btn primary" id="lf-go">Link to the site</button><div class="hint" style="padding:0">The file stays where it is and is not changed; the site uses an exported copy.</div>');
+  p.appendChild(g);
+  const find = $('#lf-find', g);
+  if (find) find.onclick = () => { find.textContent = 'Searching…'; api('/api/vc/files').then((r) => { foundFiles = r.files; renderArtes(); }); };
+  const go = $('#lf-go', g);
+  if (go) {
+    const fsel = $('#lf-file', g), nm = $('#lf-nome', g);
+    const sug = () => { nm.value = fsel.value.split('/').pop().replace(/\.vectorcraft$/i, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+    fsel.onchange = sug; sug();
+    go.onclick = () => { renderArtes('Linking and exporting…'); api('/api/vc/link', { nome: nm.value.trim(), arquivo: fsel.value }).then((r) => { artes = r.artes; renderArtes('Linked to the site.'); }, (e) => renderArtes('!' + e.message)); };
+  }
+}
+// artwork saved in VectorCraft is exported by the server; here we only notice the new version
+let artVersion = -1;
+setInterval(async () => {
+  try {
+    const r = await api('/api/vc/status');
+    if (artVersion >= 0 && r.versao !== artVersion) { artes = r.artes; pushCSS(); toFrame({ type: 'reloadImages' }); if (!$('#p-artes').hidden) renderArtes('Artwork updated from VectorCraft.'); }
+    artVersion = r.versao;
+  } catch {}
+}, 2000);
+
+// ---------------- Changes tab ----------------
+function renderAjustes() {
+  const p = $('#p-ajustes');
+  const nv = Object.keys(model.vars).length;
+  p.innerHTML = '<div class="hint">Everything you changed. Click to go to the element; ✕ undoes that adjustment.</div>';
+  const ul = el('ul', { className: 'list' });
+  if (nv) { const li = el('li'); li.innerHTML = '<div class="grow"><b>Site colors</b><div class="sub">' + esc(Object.keys(model.vars).map((k) => VAR_NAMES[k] || k).join(', ')) + '</div></div><button class="x" title="Reset all colors to the original">✕</button>'; li.querySelector('.x').onclick = () => { snap(true); model.vars = {}; changed(); renderCores(); }; ul.appendChild(li); }
+  model.rules.forEach((r) => {
+    const li = el('li', { className: 'click' });
+    li.innerHTML = '<div class="grow"><b>' + esc(r.label || r.sel) + '</b> ' + (r.media === 'mobile' ? '<span class="tag">phone</span>' : '') + '<div class="sub" title="' + esc(r.sel) + '">' + esc(Object.keys(r.props).filter((k) => !k.startsWith('__')).join(', ')) + '</div></div><button class="x" title="Undo this adjustment">✕</button>';
+    li.onclick = (e) => { if (e.target.closest('.x')) return; selectInFrame(r); };
+    li.querySelector('.x').onclick = () => { snap(true); model.rules.splice(model.rules.indexOf(r), 1); changed(); renderEl(); };
+    ul.appendChild(li);
+  });
+  if (!nv && !model.rules.length) p.innerHTML += '<div class="empty">No adjustments yet.</div>';
+  p.appendChild(ul);
+}
+function selectInFrame(r) {
+  const plain = r.sel.replace(/html\[data-page="[^"]*"\]\s*/g, '');
+  if (r.page && pageInfo && r.page !== pageInfo.page && /data-page/.test(r.sel)) { pendingSelect = plain; go(r.page); return; }
+  pendingSelect = null; toFrame({ type: 'select', sel: plain.split(',')[0] });
+}
+let pendingSelect = null;
+
+// ---------------- preview, top bar ----------------
+function go(path) { ocupado('Loading the page…'); frame.src = PREVIEW + (path.startsWith('/') ? path : '/' + path); }
+window.addEventListener('message', (e) => {
+  if (e.origin !== PREVIEW) return;
+  const m = e.data || {};
+  if (m.type === 'ready') {
+    const css1 = !pageInfo || !pageInfo.css; pageInfo = m; siteVars = m.vars; $('#addr-in').value = m.path;
+    $$('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(m.lang.slice(0, 2) === ({ '/': 'pt', '/en/': 'en', '/es/': 'es' })[b.dataset.p])));
+    ocupado(''); pick = null; pushCSS(true); toFrame({ type: 'mode', selecting: modeSel }); renderEl(); renderCores(); renderInserir();
+    if (!$('#p-biblioteca').hidden) { if (css1) renderBiblio(); else libOnde(); }
+    if (pendingSelect) { toFrame({ type: 'select', sel: pendingSelect.split(',')[0], instant: true }); pendingSelect = null; }
+  }
+  if (m.type === 'pick') {
+    pick = m;
+    // always opens with the scope chosen last (default "Only this one"): opening on an old "whole site"
+    // adjustment made the next change alter the whole site without anyone noticing
+    scopeIdx = scopePref;
+    toFrame({ type: 'scope', sel: curSel() });
+    // in the Insert tab, clicking the site only picks where the block goes; after inserting, Element opens
+    if (m.arrasto) renderEl(); // dragging into the library: don't switch tabs
+    else if (!$('#p-biblioteca').hidden && !avisoBloco) { insIdx = 0; renderEl(); libOnde(); }
+    else if (!$('#p-inserir').hidden && !avisoBloco) { insIdx = 0; renderEl(); renderInserir(); }
+    else { showTab('el'); renderEl(); }
+  }
+  if (m.type === 'key' && m.key === 'Escape') { if (!menuEl.hidden) fecharMenu(); else { pick = null; toFrame({ type: 'deselect' }); renderEl(); } }
+  else if (m.type === 'key') atalho(m.key, m.ctrl, m.shift, m.alt);
+  // changed directly in the preview (handles, drag, arrows): becomes an adjustment in the chosen "Where"; Ctrl+Z undoes
+  if (m.type === 'props' && pick) { snap(true); setProps(m.props); renderEl(); }
+  if (m.type === 'deslocar' && pick) deslocar(m.dx, m.dy);
+  if (m.type === 'ordenar') blocoAcao('moveTo', { md: m.md, alvo: m.alvo, onde: m.onde }, 'Block moved.');
+  if (m.type === 'menu') abrirMenu(m.x, m.y);
+  if (m.type === 'menu-close') fecharMenu();
+  if (m.type === 'arrasto') arrastoDaPrevia(m);
+  if (m.type === 'solta') soltouNaPagina(m);
+});
+let modeSel = true, renderElT = null;
+function setMode(sel) { modeSel = sel; $$('#mode button').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.m === 'sel') === sel))); toFrame({ type: 'mode', selecting: sel }); }
+$$('#mode button').forEach((b) => b.onclick = () => setMode(b.dataset.m === 'sel'));
+$$('#langs button').forEach((b) => b.onclick = () => go(b.dataset.p));
+$('#addr').onsubmit = (e) => { e.preventDefault(); go($('#addr-in').value.trim() || '/'); };
+$$('#devices button').forEach((b) => b.onclick = () => {
+  $$('#devices button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  frame.style.width = b.dataset.w ? b.dataset.w + 'px' : '100%';
+  media = b.dataset.w === '390' ? 'mobile' : 'all';
+  renderEl();
+});
+function showTab(t) {
+  $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  $$('.pane').forEach((p) => p.hidden = p.id !== 'p-' + t);
+  if (t === 'artes') renderArtes();
+  if (t === 'inserir') renderInserir();
+  if (t === 'biblioteca') renderBiblio();
+  if (t === 'ajustes') renderAjustes();
+}
+$$('.tabs button').forEach((b) => b.onclick = () => showTab(b.dataset.t));
+{ const lb = $('.tabs button[data-t=biblioteca]');
+  lb.ondragover = (e) => { if (!aceita(e)) return; e.preventDefault(); lb.classList.add('alvo'); if (abaAtual() !== 'biblioteca' && !lb._t) lb._t = setTimeout(() => { lb._t = null; showTab('biblioteca'); }, 350); };
+  lb.ondragleave = () => { lb.classList.remove('alvo'); clearTimeout(lb._t); lb._t = null; };
+  lb.ondrop = (e) => { e.preventDefault(); lb.classList.remove('alvo'); clearTimeout(lb._t); lb._t = null; carregarBiblio().then(() => soltarNoGrupo(null, e)); }; }
+$('#undo').onclick = undo; $('#redo').onclick = redo;
+
+let versao = 0;
+async function save(forcar) {
+  try {
+    const r = await fetch('/api/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model, css: genCSS(), versao, forcar: forcar === true }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 409 && j.conflito) {
+      $('#status').textContent = 'Not saved';
+      toast(j.error + ' Saving from here replaces what was saved there.', false, [['Save over it', () => save(true)], ['Reload the saved one', () => { dirty = false; location.reload(); }]]);
+      return false;
+    }
+    if (!r.ok) throw new Error(j.error || 'Erro ' + r.status);
+    versao = j.versao; dirty = false; updateStatus(); toast('Saved.'); return true;
+  } catch (e) { $('#status').textContent = 'Could not save'; alertMsg(e.message); return false; }
+}
+// notices in the corner of the screen: they never switch tabs or push the panel; success ones fade by themselves
+function toast(t, ok = true, acoes = []) {
+  const box = $('#toasts');
+  const d = el('div', { className: 'toast' + (ok ? '' : ' err') });
+  d.innerHTML = '<div class="t"></div><button class="x" title="Fechar">✕</button>';
+  $('.t', d).textContent = t;
+  if (acoes.length) { const a = el('div', { className: 'acts' }); for (const [rot, fn] of acoes) { const b = el('button', { className: 'btn small', textContent: rot }); b.onclick = () => { d.remove(); fn(); }; a.appendChild(b); } $('.t', d).appendChild(a); }
+  $('.x', d).onclick = () => d.remove();
+  box.appendChild(d);
+  while (box.children.length > 4) box.firstElementChild.remove();
+  if (ok && !acoes.length) setTimeout(() => d.remove(), 4500);
+  return d;
+}
+function alertMsg(t, ok) { toast(t, !!ok); }
+$('#save').onclick = () => save();
+$('#publish').onclick = async () => {
+  const b = $('#publish');
+  if (!(await save())) return;
+  b.disabled = true; b.textContent = 'Publishing…'; $('#status').textContent = 'Publishing…';
+  try {
+    const r = await fetch('/api/publish', { method: 'POST' }).then((x) => x.json());
+    alertMsg(r.ok ? 'Published!' : 'Publishing failed:\n' + (r.output || r.error || ''), r.ok);
+    // publishing may build the site without DreamCraft's marks: build the preview again
+    await api('/api/build', {}).catch(() => {}); go(pageInfo ? pageInfo.path : '/');
+  } catch (e) { alertMsg('Publishing failed: ' + e.message); }
+  b.disabled = false; b.textContent = 'Publish'; updateStatus();
+};
+document.addEventListener('keydown', (e) => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && !/range|color|radio/.test(document.activeElement.type);
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); save(); return; }
+  if (k === 'escape' && !menuEl.hidden) { fecharMenu(); return; }
+  if (typing) return;
+  const seta = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (seta && pick && pick.tag !== 'body' && !(e.ctrlKey || e.metaKey || e.altKey) && !/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(document.activeElement.tagName) && !$('#p-el').hidden) {
+    e.preventDefault(); const n = e.shiftKey ? 10 : 1; deslocar(seta[0] * n, seta[1] * n); return;
+  }
+  if (atalho(e.key, e.ctrlKey || e.metaKey, e.shiftKey, e.altKey)) e.preventDefault();
+});
+window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+setInterval(() => fetch('/ping').catch(() => {}), 60e3);
+
+// ---------------- panel width (drag the edge) ----------------
+(() => {
+  const g = $('#grip'), root = document.documentElement;
+  const set = (w) => { w = Math.max(380, Math.min(w, window.innerWidth - 320, 1100)); root.style.setProperty('--side', w + 'px'); return w; };
+  const salvo = +localStorage.getItem('dc-side'); if (salvo) set(salvo);
+  g.onpointerdown = (e) => {
+    e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('on'); frame.style.pointerEvents = 'none';
+    g.onpointermove = (ev) => set(window.innerWidth - ev.clientX);
+    g.onpointerup = (ev) => { g.onpointermove = g.onpointerup = null; g.classList.remove('on'); frame.style.pointerEvents = ''; localStorage.setItem('dc-side', set(window.innerWidth - ev.clientX)); };
+  };
+  g.ondblclick = () => { root.style.removeProperty('--side'); localStorage.removeItem('dc-side'); };
+  window.addEventListener('resize', () => { const w = +localStorage.getItem('dc-side'); if (w) set(w); });
+})();
+
+// ---------------- start ----------------
+(async () => {
+  const r = await api('/api/model');
+  model = Object.assign({ vars: {}, rules: [], fonts: [] }, r.model); artes = r.artes; versao = r.versao;
+  PREVIEW = 'http://127.0.0.1:' + r.previewPort;
+  if (!r.canPublish) $('#publish').hidden = true;
+  renderEl(); renderFontes(); renderAjustes(); updateStatus();
+  const b = await api('/api/build', {}).catch((e) => ({ ok: false, output: e.message }));
+  if (!b.ok) { $('#loading').textContent = 'Could not build the site preview: ' + (b.output || ''); return; }
+  $('#loading').hidden = true;
+  go('/');
+})();
+</script>
+</body>
+</html>
