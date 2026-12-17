@@ -34,6 +34,11 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.5.2" date="2026-12-17">
+      <description>
+        <p>A site's own server is started in the background, so closing the window leaves nothing behind.</p>
+      </description>
+    </release>
     <release version="0.5.1" date="2026-12-17">
       <description>
         <p>A site can bring its own DreamCraft server: the window opens that editor.</p>

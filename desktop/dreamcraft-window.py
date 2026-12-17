@@ -212,9 +212,11 @@ class Window(Adw.ApplicationWindow):
         if not self.answers(url):
             cmd = cfg.get('server')
             if not cmd: raise RuntimeError(T('The editor of this site is not running.', 'O editor deste site não está rodando.'))
-            run = ['flatpak-spawn', '--host', '--directory=' + folder, 'bash', '-lc', cmd] if FLATPAK else ['bash', '-lc', cmd]
-            log = open(os.path.join(GLib.get_user_cache_dir(), 'dreamcraft-site-server.log'), 'a')
-            subprocess.Popen(run, cwd=folder, stdout=log, stderr=log, stdin=subprocess.DEVNULL, start_new_session=True)
+            # started in the background on the computer: the shell returns at once, so nothing of the app
+            # (not even the Flatpak sandbox) waits for the server, which stops by itself
+            bg = '(' + cmd + ') </dev/null >/dev/null 2>&1 &'
+            run = ['flatpak-spawn', '--host', '--directory=' + folder, 'bash', '-lc', bg] if FLATPAK else ['bash', '-lc', bg]
+            subprocess.run(run, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, start_new_session=True)
         tries = [0]
         def wait():
             if self.answers(url):
