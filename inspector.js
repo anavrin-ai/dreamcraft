@@ -18,7 +18,7 @@
   ui.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647';
   const st = document.createElement('style');
   st.textContent = '#__h,#__s,#__m{position:fixed;pointer-events:none;box-sizing:border-box;display:none}' +
-    '#__h{outline:1px dashed #ff66d1;background:rgba(255,0,183,.06)}#__s{outline:2px solid #ff00b7}' +
+    '#__h{outline:1px dashed #ff66d1}#__s{outline:2px solid #ff00b7}' +
     '#__s span{position:absolute;left:-2px;bottom:100%;background:#ff00b7;color:#fff;font:600 11px/1.6 system-ui,sans-serif;padding:0 6px;border-radius:4px 4px 0 0;white-space:nowrap}' +
     '.__same{outline:1px solid rgba(255,0,183,.55)!important;outline-offset:1px}' +
     '#__s span{pointer-events:auto;cursor:grab}' +
