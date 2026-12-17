@@ -268,6 +268,9 @@ class App(Adw.Application):
         self.win = None
         q = Gio.SimpleAction.new('quit', None); q.connect('activate', lambda *_: self.win and self.win.close()); self.add_action(q)
         self.set_accels_for_action('app.quit', ['<Control>q'])
+        # F5 / Ctrl+R reload the editor (after DreamCraft or the site's editor was updated)
+        r = Gio.SimpleAction.new('reload', None); r.connect('activate', lambda *_: self.win and self.win.web.reload_bypass_cache()); self.add_action(r)
+        self.set_accels_for_action('app.reload', ['F5', '<Control>r'])
 
     def do_activate(self):
         if not self.win: self.win = Window(self)

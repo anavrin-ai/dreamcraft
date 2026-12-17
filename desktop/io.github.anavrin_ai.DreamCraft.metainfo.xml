@@ -34,6 +34,11 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.7.1" date="2026-12-17">
+      <description>
+        <p>F5 or Ctrl+R reloads the editor in the window.</p>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-17">
       <description>
         <p>A + between the sections of the page opens the Insert tab, ready to add a new section right there.</p>
