@@ -24,7 +24,7 @@ Read the README first; this file is the short list of rules that keep it working
    conflict) and never overwrites silently.
 3. **Local only.** Both servers listen on `127.0.0.1`; POST requests must come from the editor's origin.
    No telemetry, no third-party scripts, no CDN. Fonts are copied into the site.
-4. **The app only has to work.** The editor UI is flat, neutral grey and high-contrast, with one pink
+4. **The app only has to work.** The editor UI is flat, in the ArtCraft apps' greys (`#141414` to `#404040`), with one pink
    accent (`#ff00b7`, the author's pink) and no other accent colors. No shadows, glows, gradients,
    animations or transforms in the editor, and do not reuse another Crafting App's brand color.
 5. **Elements** live in `elements/<NN Category>/<NN Name>.html`; class names start with `dc-`; colors
