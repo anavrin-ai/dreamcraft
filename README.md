@@ -152,13 +152,16 @@ resizable side panel, and notices in the corner that never switch tabs.
 
 ## Install on Linux
 
-Download **DreamCraft.flatpak** from the [latest release](https://github.com/anavrin-ai/dreamcraft/releases/latest)
-and open it: your app store (Discover, GNOME Software…) installs it, together with the GNOME runtime from
-Flathub. Or in a terminal:
+**[Install DreamCraft](https://anavrin-ai.github.io/dreamcraft/DreamCraft.flatpakref)**: the link opens your app
+store (Discover, GNOME Software…), which installs DreamCraft from its own signed repository, together with
+the GNOME runtime from Flathub, and keeps it up to date. Or in a terminal:
 
 ```sh
-flatpak install --user DreamCraft.flatpak
+flatpak install --user https://anavrin-ai.github.io/dreamcraft/DreamCraft.flatpakref
 ```
+
+There is also a single-file installer, **DreamCraft.flatpak**, in the
+[latest release](https://github.com/anavrin-ai/dreamcraft/releases/latest).
 
 DreamCraft then opens in its own window from the applications menu. The first time, choose your website's
 folder, or try the example site; the folder button at the top left switches sites later.
@@ -171,7 +174,8 @@ to it; the same options as below). Build and publish commands run on your comput
 ```
 
 The VectorCraft and FigCraft bridges use the CraftSuite programs installed on your computer.
-To build the Flatpak yourself: `packaging/flatpak/build-bundle.sh`.
+To build the Flatpak yourself: `packaging/flatpak/build-bundle.sh`. Maintainers publish the repository and
+the installer with `packaging/flatpak/publish.sh`.
 
 ## Get started (from source)
 

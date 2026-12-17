@@ -8,3 +8,5 @@ build-dir/
 .flatpak-builder/
 .flatpak-repo/
 *.flatpak
+.pages/
+.flatpak-key.gpg
