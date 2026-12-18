@@ -4,7 +4,10 @@
 
 <h1 align="center">DreamCraft</h1>
 
-<p align="center">by <b>Anavrin</b></p>
+<p align="center">
+  <a href="https://github.com/anavrin-ai"><img src="assets/anavrin-logo.png" width="72" height="72" alt="Anavrin logo"></a><br>
+  by <b>Anavrin</b>
+</p>
 
 <p align="center">
   <b>Website design for designers; click on a real website and restyle it like an artboard, with live bridges to VectorCraft and FigCraft.</b>

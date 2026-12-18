@@ -4,7 +4,10 @@
 
 <h1 align="center">DreamCraft</h1>
 
-<p align="center">por <b>Anavrin</b></p>
+<p align="center">
+  <a href="https://github.com/anavrin-ai"><img src="assets/anavrin-logo.png" width="72" height="72" alt="Logo da Anavrin"></a><br>
+  por <b>Anavrin</b>
+</p>
 
 <p align="center">
   <b>Design de sites para designers; clique num site de verdade e mude o visual como numa prancheta, com pontes ao vivo para o VectorCraft e o FigCraft.</b>

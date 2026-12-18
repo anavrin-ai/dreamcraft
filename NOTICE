@@ -8,6 +8,9 @@ ArtCraft Team. VectorCraft, FigCraft and ArtCraft are names of the ArtCraft Team
 contains none of their logos, artwork or code, and talks to their apps only through the public
 command-line tools (vectorcraft-cli, figcraft-cli) and MCP servers they ship.
 
+The Anavrin name and logo (assets/anavrin-logo.png) belong to Anavrin, all rights reserved. They are
+not covered by the licenses above; the terms are in ATTRIBUTION.md.
+
 Third-party material
 
 DreamCraft bundles no third-party code. It installs these packages from npm and serves their
