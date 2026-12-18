@@ -4,6 +4,8 @@
 
 <h1 align="center">DreamCraft</h1>
 
+<p align="center">by <b>Anavrin</b></p>
+
 <p align="center">
   <b>Website design for designers; click on a real website and restyle it like an artboard, with live bridges to VectorCraft and FigCraft.</b>
 </p>
@@ -23,6 +25,7 @@
 
 <p align="center">
   <a href="https://discord.gg/artcraft"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://ko-fi.com/anavrinart"><img alt="Support Anavrin on Ko-fi" src="https://img.shields.io/badge/Support%20on%20Ko--fi-ff00b7?style=for-the-badge&logo=kofi&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">

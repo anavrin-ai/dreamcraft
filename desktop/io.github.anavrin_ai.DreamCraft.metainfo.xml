@@ -25,6 +25,7 @@
   <launchable type="desktop-id">io.github.anavrin_ai.DreamCraft.desktop</launchable>
   <url type="homepage">https://github.com/anavrin-ai/dreamcraft</url>
   <url type="bugtracker">https://github.com/anavrin-ai/dreamcraft/issues</url>
+  <url type="donation">https://ko-fi.com/anavrinart</url>
   <content_rating type="oars-1.1"/>
   <supports>
     <control>pointing</control>
