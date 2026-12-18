@@ -100,6 +100,13 @@ The editor comes in **English** and **Brazilian Portuguese** (EN / PT button in 
 - **Text:** font, size, weight, color with opacity, tracking, leading, alignment, case, italic, underline.
 - **Background:** color, gradient or VectorCraft artwork. Also border and corners, shadow, inner and outer
   spacing, gap, size and position, max width, opacity, hide.
+- **New in CSS:** recent CSS as plain controls: balanced line breaks (`text-wrap`), text without spare space
+  (`text-box`), tones of a site color (`oklch(from …)`), automatic text color (`contrast-color()`), edges cut
+  as a wave, arc or slant (`shape()`), corner types (`corner-shape`, not in Firefox yet), elements that appear
+  on scroll (`animation-timeline`) and one element attached to another (`anchor()`, choose two with `Shift`).
+  At the top of the panel, **Narrow space** (`@container`) applies when the element's own space is short, and
+  **When** (`:has()`) only if it contains an image, a link, a checked option… The Colors tab has the animated
+  page change (`@view-transition`). A browser that doesn't know one of them keeps the original look.
 - **Advanced (CSS):** free CSS for the chosen element, one property per line.
 - **Colors tab:** the site's `:root` custom properties, as global swatches.
 - **Fonts tab:** the free **Fontsource** catalog (Google Fonts and other open-licensed families), the fonts
@@ -110,12 +117,15 @@ The editor comes in **English** and **Brazilian Portuguese** (EN / PT button in 
 
 ## Insert
 
-- **A gallery of 69 ready-made elements** in 9 categories (buttons, sections, cards, pricing, numbers,
+- **A gallery of 81 ready-made elements** in 10 categories (navigation, buttons, sections, cards, pricing, numbers,
   lists, notices, content, dividers), drawn live with *your site's* colors, fonts, corners and current
   adjustments, each at its real size. Search them, filter by category, click to insert or drag onto the page.
 - **The elements are plain files** in `elements/<NN Category>/<NN Name>.html` (the number only sets the
   order). Copy one, rename it and change the HTML to make your own; the gallery redraws itself as soon as
   you save. *Open the folder* opens it for you. Use `--elements DIR` to point DreamCraft at your own set.
+- **12 menus** (navigation bars): simple, centered, floating, underlined, with submenus, search, two rows,
+  shrinking on scroll, icon tabs. No JavaScript: on a short width the links go into a ☰ button. In plain HTML
+  sites they go to the top of the page, outside `<main>`; in sites built from templates, to the page text.
 - **Icons:** Material Symbols and Font Awesome Free (solid, regular, brands), inlined as SVG. Write
   `{ic:lock}` or `{ic:fa:solid/heart}` in an element file to place one.
 - After inserting, click the block to edit its texts, links and icon, move it, replace it or remove it.

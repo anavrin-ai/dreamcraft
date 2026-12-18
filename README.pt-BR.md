@@ -99,6 +99,14 @@ O editor vem em **inglês** e **português do Brasil** (botão EN / PT na barra 
   itálico, sublinhado.
 - **Fundo:** cor, degradê ou arte do VectorCraft. Também borda e cantos, sombra, espaçamento interno e
   externo, espaço entre itens, tamanho e posição, largura máxima, opacidade, esconder.
+- **Novidades do CSS:** CSS recente em controles simples: quebra de linha equilibrada (`text-wrap`), texto sem
+  sobra em volta (`text-box`), tons de uma cor do site (`oklch(from …)`), cor do texto automática
+  (`contrast-color()`), bordas em onda, arco ou inclinadas (`shape()`), tipos de canto (`corner-shape`, ainda
+  não existe no Firefox), elementos que aparecem ao rolar (`animation-timeline`) e um elemento preso a outro
+  (`anchor()`, escolha dois com `Shift`). No alto do painel, **Espaço estreito** (`@container`) vale quando o
+  espaço do próprio elemento é pequeno, e **Quando** (`:has()`), só se ele tiver imagem, link, opção marcada…
+  A aba Cores tem a troca de página animada (`@view-transition`). O navegador que não conhece uma delas
+  mantém o visual original.
 - **Avançado (CSS):** CSS livre para o elemento escolhido, uma propriedade por linha.
 - **Aba Cores:** as variáveis do `:root` do site, como amostras globais.
 - **Aba Fontes:** o catálogo livre do **Fontsource** (Google Fonts e outras famílias de licença aberta), as
@@ -110,12 +118,16 @@ O editor vem em **inglês** e **português do Brasil** (botão EN / PT na barra 
 
 ## Inserir
 
-- **Uma galeria de 69 elementos prontos** em 9 categorias (botões, seções, cartões, preços, números,
+- **Uma galeria de 81 elementos prontos** em 10 categorias (menus, botões, seções, cartões, preços, números,
   listas, avisos, conteúdo, divisores), desenhados ao vivo com as cores, fontes, cantos e ajustes *do seu
   site*, cada um no tamanho real. Busque, filtre por categoria, clique para inserir ou arraste até a página.
 - **Os elementos são arquivos comuns** em `elements/<NN Categoria>/<NN Nome>.html` (o número só define a
   ordem). Copie um, renomeie e mude o HTML para criar o seu; a galeria se refaz sozinha ao salvar. *Abrir
   a pasta* abre para você. Use `--elements PASTA` para apontar o DreamCraft para o seu próprio conjunto.
+- **12 menus** (barras de navegação): simples, centralizado, flutuante, sublinhado, com submenu, com busca, em
+  duas linhas, que encolhe ao rolar, abas com ícones. Sem JavaScript: em largura pequena os links vão para um
+  botão ☰. Em sites de HTML puro, entram no topo da página, fora do `<main>`; em sites montados por modelo, no
+  texto da página.
 - **Ícones:** Material Symbols e Font Awesome Free (cheio, contorno, marcas), embutidos como SVG. Escreva
   `{ic:lock}` ou `{ic:fa:solid/heart}` num arquivo de elemento para pôr um.
 - Depois de inserir, clique no bloco para editar textos, links e ícone, mover, trocar ou remover. Só os

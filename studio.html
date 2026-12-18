@@ -11,6 +11,7 @@
    gradients, animations or transforms: the app only has to work; the site is what should look good.
    Neutral grey, so the panel does not blend with the site in the preview. One pink accent (#ff00b7). */
 :root {
+  color-scheme: dark;
   --bg: #101117; --panel: #181b22; --panel-2: #232832; --panel-3: #282d37; --line: #2c323e; --line-2: #545c6a;
   --text: #dfe4ec; --muted: #b5bcc7; --faint: #a1a8b4;
   --accent: #ff00b7; --accent-bg: #282d37; --accent-line: #ff66d1; --on-accent: #ffffff;
@@ -108,6 +109,8 @@ kbd { font: 12px ui-monospace, monospace; background: var(--panel-3); border: 1p
 .where label:has(input:checked) { background: var(--accent-bg); border-color: var(--accent); }
 .where input, .lugar input { accent-color: var(--accent); margin: 0; }
 .where .n { margin-left: auto; color: var(--muted); font-size: 12px; }
+#cond, #lim { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-3); color: inherit; font: inherit; }
+#cond { flex: 1; min-width: 0; } #lim { width: 84px; }
 .row2 { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
 details.sec { border-bottom: 1px solid var(--line); }
 details.sec > summary { list-style: none; cursor: pointer; padding: 12px 16px; font-weight: 650; display: flex; align-items: center; gap: 8px; user-select: none; }
@@ -373,9 +376,11 @@ function genCSS(m = model) {
     if (r.props.__hideChildren) s += r.sel.split(',').map((x) => x.trim() + ' > *').join(', ') + ' { visibility: hidden !important; }\n';
     return s;
   };
-  for (const r of m.rules.filter((r) => r.media !== 'mobile')) out += block(r);
+  out += modernCSS(m);
+  for (const r of m.rules.filter((r) => r.media !== 'mobile' && r.media !== 'narrow')) out += block(r);
   const mob = m.rules.filter((r) => r.media === 'mobile');
   if (mob.length) out += '@media (max-width: 640px) {\n' + mob.map(block).join('') + '}\n';
+  for (const r of m.rules.filter((r) => r.media === 'narrow')) out += narrowCSS(r, block(r));
   return out;
 }
 const frame = $('#frame');
@@ -429,11 +434,12 @@ function updateStatus() {
 }
 
 // ---------------- current rule ----------------
-const curSel = () => pick && pick.options[scopeIdx].sel;
+const baseSel = () => pick && pick.options[scopeIdx].sel;
+const curSel = () => pick && (cond ? baseSel().split(',').map((x) => x.trim() + cond).join(', ') : baseSel());
 const findRule = (sel = curSel(), md = media) => model.rules.find((r) => r.sel === sel && r.media === md);
 function ruleFor() {
   let r = findRule();
-  if (!r) { r = { sel: curSel(), label: pick.label + ['', ' (only this page)', ' (only this one)'][scopeIdx], page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); }
+  if (!r) { r = { sel: curSel(), label: pick.label + ['', ' (only this page)', ' (only this one)'][scopeIdx] + condNome(), page: pageInfo && pageInfo.page, media, props: {}, ...(cond ? { base: baseSel() } : {}), ...(media === 'narrow' ? { w: espaco.lim, up: espaco.up, base: baseSel() } : {}) }; model.rules.push(r); }
   return r;
 }
 const getProp = (p) => { const r = findRule(); return r && r.props[p] !== undefined ? r.props[p] : undefined; };
@@ -453,6 +459,7 @@ function parseColor(v) {
   m = v.match(/rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i);
   if (m) { const a = m[4] === undefined ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : +m[4]; return { hex: '#' + [m[1], m[2], m[3]].map((x) => Math.round(+x).toString(16).padStart(2, '0')).join(''), a }; }
   if (v === 'transparent') return { hex: '#000000', a: 0 };
+  if (/^(var|color|oklch|oklab|lch|lab|hsla?|hwb|contrast-color|color-mix|light-dark)\(/i.test(v)) return modernColor(v);
   return { hex: '#000000', a: 1 };
 }
 const colorOut = (hex, a) => a >= 0.999 ? hex : 'rgba(' + [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ') + ', ' + (+a).toFixed(2) + ')';
@@ -656,12 +663,13 @@ function renderEl() {
     '<h3>' + esc(pick.label) + '</h3><div class="code">' + esc(curSel()) + '</div>' +
     '<div class="where">' + (pick.multi ? [['Only these ' + pick.multi.length + ' elements', 2], ['Everything like these, this page only', 1], ['Everything like these, on every page', 0]] : [['Only this element', 2], ['Everything like this, this page only', 1], ['Everything like this, on every page', 0]]).map(([t, i]) =>
       '<label><input type="radio" name="scope" value="' + i + '"' + (scopeIdx === i ? ' checked' : '') + '>' + t + '<span class="n">' + (i === 2 ? '' : pick.options[i].n + (i === 0 ? ' on this page + others' : ' on this page')) + '</span></label>').join('') + '</div>' +
-    '<div class="row2"><div class="seg" id="media"><button data-m="all" aria-pressed="' + (media === 'all') + '">All screens</button><button data-m="mobile" aria-pressed="' + (media === 'mobile') + '">Phone only</button></div>' +
+    '<div class="row2"><div class="seg" id="media"><button data-m="all" aria-pressed="' + (media === 'all') + '">All screens</button><button data-m="mobile" aria-pressed="' + (media === 'mobile') + '">Phone only</button><button data-m="narrow" title="@container" aria-pressed="' + (media === 'narrow') + '">Narrow space</button></div>' +
     '<button class="btn small" id="vc-style" title="Brings color, gradient, border, corners, shadow and font from the object selected in VectorCraft">◆ Style from VectorCraft</button></div><div id="vc-msg"></div>';
   p.appendChild(head);
+  modernHead(head);
   $$('.trilha [data-up]', head).forEach((b) => b.onclick = () => toFrame({ type: 'up', n: +b.dataset.up }));
-  $$('input[name=scope]', head).forEach((r) => r.onchange = () => { setScope(+r.value); toFrame({ type: 'scope', sel: curSel() }); renderEl(); });
-  $$('#media button', head).forEach((b) => b.onclick = () => { media = b.dataset.m; renderEl(); });
+  $$('input[name=scope]', head).forEach((r) => r.onchange = () => { setScope(+r.value); if (media === 'narrow') media = 'all'; toFrame({ type: 'scope', sel: curSel() }); renderEl(); });
+  $$('#media button', head).forEach((b) => b.onclick = () => { if (b.dataset.m === 'narrow') { pedirEspaco(); return; } media = b.dataset.m; renderEl(); });
   $('#vc-style', head).onclick = trazerEstilo;
   blocoCtls(head);
   if (avisoBloco) { head.prepend(el('div', { className: 'msg ' + (avisoBloco.startsWith('!') ? 'err' : 'ok'), textContent: avisoBloco.replace(/^!/, ''), style: 'margin:0 0 10px' })); avisoBloco = ''; }
@@ -706,9 +714,156 @@ function renderEl() {
     rangeCtl('Opacity', 'opacity', { min: 0, max: 100, step: 1, unit: '%', from: (v) => Math.round(num(v, 1) * 100), to: (n) => String(n / 100) }),
     buttonsCtl('Show', 'display', [['Visible', pick.computed.display === 'none' ? 'block' : pick.computed.display], ['Hide', 'none']]),
   ]));
+  p.appendChild(section(NOVO, openSecs[NOVO], modernCtls()));
   p.appendChild(section('Advanced (CSS)', openSecs['Advanced (CSS)'], [avancadoCtl()]));
   markSections();
   p.scrollTop = scroll;
+}
+
+// ---------------- new in CSS ----------------
+// Recent CSS that every current browser understands (except corner-shape, see its hint). A browser that
+// does not know a declaration skips it, so the site keeps its original look there.
+const NOVO = 'New in CSS';
+let cond = '';              // '' or a :has(…) suffix: the adjustment applies only while the element contains that
+let espaco = null;          // "Narrow space": { up: levels to the container, w: its width now, lim: the chosen limit }
+const CONDS = [['Always', ''], ['Only if it has an image', ':has(img)'], ['Only if it has a button', ':has(button)'], ['Only if it has a link', ':has(a)'],
+  ['While the mouse is over a link inside', ':has(a:hover)'], ['While typing in a field inside', ':has(:focus-visible)'], ['While an option inside is checked', ':has(:checked)']];
+const condNome = () => cond ? ' · ' + CONDS.find((c) => c[1] === cond)[0].toLowerCase() : '';
+const KEYFRAMES = { 'dc-fade': 'opacity: 0;', 'dc-rise': 'opacity: 0; translate: 0 60px;', 'dc-zoom': 'opacity: 0; scale: 0.8;', 'dc-side': 'opacity: 0; translate: -60px 0;' };
+// @view-transition and the @keyframes in use; people who ask for less motion get neither
+function modernCSS(m) {
+  let s = m.site && m.site.vt ? '  @view-transition { navigation: auto; }\n' : '';
+  for (const [k, from] of Object.entries(KEYFRAMES)) if (m.rules.some((r) => r.props['animation-name'] === k)) s += '  @keyframes ' + k + ' { from { ' + from + ' } }\n';
+  return s ? '@media (prefers-reduced-motion: no-preference) {\n' + s + '}\n' : '';
+}
+// the element's enclosing block becomes the container that @container measures
+const narrowCSS = (r, css) => css ? ':has(> ' + '* > '.repeat(Math.max(0, num(r.up, 1) - 1)) + ':is(' + r.base + ')) { container-type: inline-size; }\n@container (max-width: ' + num(r.w, 480) + 'px) {\n' + css + '}\n' : '';
+// any CSS color, with the site's variables resolved, as { hex, a }: the browser itself does the math
+function modernColor(v) {
+  for (let i = 0; i < 5 && /var\(/.test(v); i++) v = v.replace(/var\(\s*(--[\w-]+)[^()]*\)/g, (_, k) => model.vars[k] ?? siteVars[k] ?? '#000');
+  const c = modernColor.c ||= el('canvas', { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+  c.clearRect(0, 0, 1, 1); c.fillStyle = '#000'; c.fillStyle = v; c.fillRect(0, 0, 1, 1);
+  const d = c.getImageData(0, 0, 1, 1).data;
+  return { hex: '#' + [d[0], d[1], d[2]].map((x) => x.toString(16).padStart(2, '0')).join(''), a: d[3] / 255 };
+}
+// the site's color variables: [name, '--variable']
+const coresDoSite = () => Object.keys(siteVars).filter((k) => VAR_NAMES[k] && /^(#|rgb)/.test(model.vars[k] ?? siteVars[k])).map((k) => [VAR_NAMES[k], k]);
+
+// "Only when" and the limit of "Narrow space", under the buttons that choose where it applies
+function modernHead(head) {
+  if (pick.tag === 'body') { $('[data-m=narrow]', head).disabled = true; return; }
+  const alvo = $('#vc-msg', head), linha = (t, title, ...xs) => { const d = el('div', { className: 'row2', title }); d.append(el('span', { className: 'unit', textContent: t }), ...xs); alvo.before(d); };
+  const s = el('select', { id: 'cond' });
+  s.setAttribute('aria-label', 'When it applies');
+  for (const [t, v] of CONDS) s.append(el('option', { textContent: t, value: v, selected: v === cond }));
+  s.onchange = () => { cond = s.value; toFrame({ type: 'scope', sel: curSel() }); renderEl(); };
+  linha('When', ':has()', s);
+  if (media === 'narrow') {
+    const n = el('input', { type: 'number', id: 'lim', min: 100, max: 2000, step: 10, value: espaco.lim });
+    n.setAttribute('aria-label', 'Limit in pixels');
+    n.onchange = () => { const v = Math.max(100, Math.min(2000, Math.round(num(n.value, 480)))); n.value = v; espaco.lim = v; const r = findRule(); if (r) { snap(true); r.w = v; changed(); } };
+    linha('When its space is under', '@container', n, el('span', { className: 'unit', textContent: 'px (now: ' + espaco.w + ')' }));
+  }
+}
+function pedirEspaco() { toFrame({ type: 'espaco', sel: baseSel() }); }
+function recebeuEspaco(m) {
+  if (!pick || m.sel !== baseSel()) return;
+  if (!m.r) { avisar('This element has no enclosing block that can be measured without changing its size. Use "Phone only" here.', false); return; }
+  media = 'narrow'; const r = findRule();
+  espaco = { up: r ? r.up : m.r.up, w: m.r.w, lim: r ? r.w : 480 }; renderEl();
+}
+
+// edge cuts drawn with shape(): d = depth in px
+function corte(tipo, d, lado) {
+  const y = (n) => lado === 'top' ? 'calc(0% + ' + -n + 'px)' : 'calc(100% + ' + n + 'px)', k = Math.round(d * 1.73);
+  const ini = lado === 'top' ? 'from 0% 100%, hline to 100%, ' : 'from 0% 0%, hline to 100%, ';
+  if (tipo === 'wave') return 'shape(' + ini + 'vline to ' + y(-d / 2) + ', curve to 0% ' + y(-d / 2) + ' with 67% ' + y(k - d / 2) + ' / 33% ' + y(-k - d / 2) + ', close)';
+  if (tipo === 'arc') return 'shape(' + ini + 'vline to ' + y(-d) + ', curve to 0% ' + y(-d) + ' with 50% ' + y(d) + ', close)';
+  return 'shape(' + ini + 'vline to ' + y(-d) + ', line to 0% ' + y(0) + ', close)';
+}
+const dica = (css, t) => { const d = el('div', { className: 'hint' }); d.style.padding = '0 0 6px'; d.innerHTML = '<code>' + esc(css) + '</code> · ' + esc(t); return d; };
+const escolha = (ops, v, on) => { const s = el('select'); for (const [t, x] of ops) s.append(el('option', { textContent: t, value: x, selected: x === v })); s.onchange = () => { on(s.value); renderEl(); }; return s; };
+const faixa = (min, max, v, unit, on) => {
+  const rg = el('input', { type: 'range', min, max, value: v }), nb = el('input', { type: 'number', min, max, value: v });
+  rg.oninput = () => { nb.value = rg.value; on(+rg.value); }; nb.oninput = () => { if (nb.value !== '') { rg.value = nb.value; on(+nb.value); } };
+  return [rg, nb, el('span', { className: 'unit', textContent: unit })];
+};
+// a lighter or darker tone of a site color; it follows the color when the color changes
+function tomCtl(label, prop, extra = {}) {
+  const m = String(getProp(prop) || '').match(/^oklch\(from (.+) calc\(l \+ (-?[\d.]+)\) c h\)$/);
+  let base = m ? m[1] : '', d = m ? Math.round(m[2] * 100) : 0;
+  const write = () => setProps({ ...extra, [prop]: 'oklch(from ' + base + ' calc(l + ' + d / 100 + ') c h)' });
+  const atual = colorOut(parseColor(cur(prop)).hex, 1);
+  const ops = [['No tone', ''], ...coresDoSite().map(([t, k]) => [t, 'var(' + k + ')'])];
+  if (m && !ops.some((o) => o[1] === base)) ops.push([base, base]); else if (!m) ops.push(['The color it has now', atual]);
+  const out = [row(label, [prop, ...Object.keys(extra)], [escolha(ops, base, (v) => { base = v; if (v) write(); else setProps({ [prop]: null, ...Object.fromEntries(Object.keys(extra).map((k) => [k, null])) }); })], 'oklch(from …)')];
+  if (m) out.push(row('Darker / lighter', [prop], faixa(-50, 50, d, '%', (n) => { d = n; write(); })));
+  return out;
+}
+// attach one element to another: choose two with Shift, the first one follows the second
+const LADOS = [['Above', 'top'], ['Below', 'bottom'], ['Left', 'left'], ['Right', 'right']];
+function prenderCtls() {
+  const nome = getProp('position-anchor');
+  if (nome) return [
+    row('Attached', ['position-area'], [escolha(LADOS, getProp('position-area'), (v) => setProps({ 'position-area': v }))], 'position-area'),
+    row('Distance', ['margin'], faixa(0, 80, num(getProp('margin')), 'px', (n) => setProps({ margin: n + 'px' }))),
+    (() => { const b = el('button', { className: 'btn small', type: 'button', textContent: 'Detach' }); b.onclick = () => soltarAncora(nome); return b; })(),
+  ];
+  if (!pick.multi || pick.multi.length !== 2) return [dica('anchor()', 'to attach an element to another (a tip to a button, for example), choose the two with Shift + click: the first one will follow the second.')];
+  const [a, b] = pick.multi;
+  if (!pick.prende || media === 'narrow' || cond) return [dica('anchor()', 'these two cannot be attached: they are in separate blocks, or "When" / "Narrow space" is on.')];
+  const bt = el('button', { className: 'btn small', type: 'button', textContent: 'Attach the first to the second' });
+  bt.title = a.label + ' → ' + b.label;
+  bt.onclick = () => {
+    snap(true);
+    const regra = (it) => { let r = findRule(it.sel); if (!r) { r = { sel: it.sel, label: it.label + ' (only this one)', page: pageInfo && pageInfo.page, media, props: {} }; model.rules.push(r); } return r.props; };
+    const pb = regra(b), pa = regra(a), n = pb['anchor-name'] || '--' + uid('dc');
+    pb['anchor-name'] = n; delete pa.left; delete pa.top;
+    Object.assign(pa, { position: 'absolute', inset: 'auto', 'position-anchor': n, 'position-area': 'top', 'position-try-fallbacks': 'flip-block, flip-inline', margin: '8px' });
+    changed(); toFrame({ type: 'select', sel: a.sel.replace(/html\[data-page="[^"]*"\]\s*/g, '') });
+  };
+  return [bt, dica('anchor()', 'the first element you chose will follow the second, and switches side if it does not fit on the screen.')];
+}
+function soltarAncora(nome) {
+  setProps(Object.fromEntries(['position', 'inset', 'position-anchor', 'position-area', 'position-try-fallbacks', 'margin'].map((k) => [k, null])));
+  if (!model.rules.some((r) => r.props['position-anchor'] === nome)) model.rules = model.rules.filter((r) => { if (r.props['anchor-name'] === nome) delete r.props['anchor-name']; return Object.keys(r.props).length; });
+  changed(); renderEl();
+}
+function modernCtls() {
+  if (pick.tag === 'body') return [dica('CSS', 'click an element of the page to see these controls. The animated page change is in the Colors tab.')];
+  const texto = !['img', 'svg'].includes(pick.tag), out = [];
+  const gr = parseGradient(getProp('background-image')), fundo = gr ? 'color-mix(in oklab, ' + colorOut(gr.c1.hex, 1) + ', ' + colorOut(gr.c2.hex, 1) + ')' : getProp('background-color') || pick.fundo, hex = fundo && parseColor(fundo).hex;
+  if (texto) {
+    out.push(buttonsCtl('Line breaks', 'text-wrap', [['Normal', 'wrap'], ['Balanced', 'balance'], ['No orphans', 'pretty']]), dica('text-wrap', 'balanced evens out the lines of a title; no orphans avoids one word alone on the last line.'));
+    out.push(buttonsCtl('Space around', 'text-box', [['Normal', 'normal'], ['Trimmed', 'trim-both cap alphabetic']], getProp('text-box') || 'normal'), dica('text-box', 'removes the empty space above and below the letters, so it centers for real.'));
+    out.push(...tomCtl('Text tone', 'color'));
+  }
+  out.push(...tomCtl('Background tone', 'background-color', parseGradient(cur('background-image')) ? { 'background-image': 'none' } : {}), dica('oklch(from …)', 'a lighter or darker tone of a site color. Change the color in the Colors tab and the tone follows.'));
+  if (texto && hex) {
+    const daVar = /^(var|oklch|color-mix)\(/.test(fundo) ? null : coresDoSite().find(([, k]) => parseColor(model.vars[k] ?? siteVars[k]).hex === hex);
+    const v = 'contrast-color(' + (daVar ? 'var(' + daVar[1] + ')' : fundo) + ')', on = /^contrast-color\(/.test(getProp('color') || '');
+    out.push(buttonsCtl('Text color', 'color', [['Mine', ''], ['Automatic', v]], on ? v : ''), dica('contrast-color()', 'black or white, whichever reads better on the background.'));
+  }
+  const [ft, fd, fl] = (getProp('__corte') || '|40|bottom').split('|');
+  const cortar = (t, d, l) => setProps(t ? { __corte: [t, d, l].join('|'), 'clip-path': corte(t, +d, l) } : { __corte: null, 'clip-path': null });
+  out.push(row('Edge cut', ['clip-path', '__corte'], [escolha([['None', ''], ['Wave', 'wave'], ['Arc', 'arc'], ['Slanted', 'slant']], ft, (t) => cortar(t, fd, fl))], 'clip-path: shape()'));
+  if (ft) out.push(row('Depth', ['clip-path', '__corte'], faixa(4, 200, +fd, 'px', (n) => cortar(ft, n, fl))), row('Side', ['clip-path', '__corte'], [escolha([['Bottom', 'bottom'], ['Top', 'top']], fl, (l) => cortar(ft, fd, l))]));
+  out.push(dica('shape()', 'cuts the edge of a section or image with a real curve. The shadow outside the cut disappears too.'));
+  out.push(row('Corner type', ['corner-shape'], [escolha([['Round', 'round'], ['Squircle', 'squircle'], ['Cut', 'bevel'], ['Scooped', 'scoop'], ['Notched', 'notch']], getProp('corner-shape') || 'round', (v) => setProps({ 'corner-shape': v, ...(num(cur('border-radius') ?? pick.computed['border-top-left-radius']) ? {} : { 'border-radius': '24px' }) }))], 'corner-shape'),
+    dica('corner-shape', (CSS.supports('corner-shape', 'squircle') ? '' : 'this window does not draw it yet; check it in Chrome or Edge. ') + 'Not in Firefox yet: there the corners stay round.'));
+  const anim = ['animation-name', 'animation-timeline', 'animation-range', 'animation-duration', 'animation-timing-function', 'animation-fill-mode'];
+  out.push(row('On scroll', anim, [escolha([['Nothing', ''], ['Fade in', 'dc-fade'], ['Rise', 'dc-rise'], ['Grow', 'dc-zoom'], ['From the side', 'dc-side']], getProp('animation-name') || '', (v) => setProps(Object.fromEntries(anim.map((k, i) => [k, v ? [v, 'view()', 'entry 0% entry 100%', '1ms', 'linear', 'both'][i] : null]))))], 'animation-timeline: view()'),
+    dica('animation-timeline', 'it appears as it enters the screen: scroll the site to see it. People who turned motion off see it still.'));
+  return out.concat(prenderCtls());
+}
+// the whole site: animated change between pages (Colors tab)
+function setTrocaPaginas(on) { snap(true); if (on) model.site = { ...model.site, vt: true }; else if (model.site) delete model.site.vt; changed(); renderCores(); }
+function trocaPaginasCtl() {
+  const box = el('div', { className: 'ctrls' }), on = !!(model.site && model.site.vt), b = el('div', { className: 'bset' });
+  for (const [t, v] of [['Normal', false], ['Animated', true]]) { const x = el('button', { type: 'button', textContent: t }); x.setAttribute('aria-pressed', String(on === v)); x.onclick = () => setTrocaPaginas(v); b.append(x); }
+  const r = el('div', { className: 'c' }); r.append(el('span', { textContent: 'Page change', title: '@view-transition' }), el('div', { className: 'inp' }), el('span')); $('.inp', r).append(b);
+  box.append(r, dica('@view-transition', 'one page melts into the next. It shows on the saved site, not in this preview.'));
+  return box;
 }
 
 // free CSS for the picked element (in the current scope): one property per line
@@ -790,9 +945,13 @@ function lugares() {
   const out = [], b = pick && pick.bloco, t = pageInfo && pageInfo.texto;
   if (lugarMais) out.push(lugarMais);
   if (b) { out.push({ md: b.md, onde: 'depois', label: 'After: ' + b.label }); out.push({ md: b.md, onde: 'antes', label: 'Before: ' + b.label }); }
-  if (t) { out.push({ md: t.ultimo, onde: 'fim', label: 'At the end of the page text' }); out.push({ md: t.primeiro, onde: 'inicio', label: 'At the start of the page text' }); }
+  if (t) { out.push({ md: t.ultimo, onde: 'fim', label: 'At the end of the page text' }); out.push({ md: t.primeiro, onde: 'inicio', label: 'At the start of the page text' }); if (t.topo) out.push(lugarTopo()); }
   return out;
 }
+// menus go to the very top of the page, outside <main>, unless another place was marked
+let lugarMarcado = false;
+const lugarTopo = () => ({ md: pageInfo.texto.topo, onde: 'depois', label: 'At the top of the page (menus)' });
+const ehMenu = (arquivo) => /^\d*\s*(navigation|menus?)\//i.test(arquivo);
 const lugarAtual = () => lugares()[insIdx] || null;
 function insMsg(t) { const b = $('#ins-msg'); if (b) b.innerHTML = t ? '<div class="msg ' + (t.startsWith('!') ? 'err' : '') + '">' + esc(t.replace(/^!/, '')) + '</div>' : ''; }
 
@@ -806,10 +965,11 @@ function aposMudanca(r, texto) {
 }
 // an element of the elements/ folder: the server reads the file and inserts it
 async function inserirElemento(arquivo, nome) {
-  const L = lugarAtual();
+  const menu = ehMenu(arquivo) && pageInfo && pageInfo.texto && pageInfo.texto.topo && !lugarMarcado && !lugarMais;
+  const L = menu ? lugarTopo() : lugarAtual();
   if (!L) { insMsg('!First choose where the element goes: click on a text of the page.'); toast('First choose where the element goes: click on a text of the page.', false); return; }
   insMsg('Inserting ' + nome + '…');
-  try { aposMudanca(await api('/api/blocks/insert', { md: L.md, onde: L.onde, elemento: arquivo }), nome + ' inserted. Change its texts and link in "✎ Texts and links".'); }
+  try { aposMudanca(await api('/api/blocks/insert', { md: L.md, onde: L.onde, elemento: arquivo }), nome + ' inserted. Change its texts and link in "✎ Texts and links".' + (ehMenu(arquivo) ? ' The menu your site already had is still there: to take it off, click it and use Size & visibility → Hide.' : '')); }
   catch (e) { insMsg('!' + e.message); toast(e.message, false); }
 }
 async function inserirHtml(html) {
@@ -877,7 +1037,7 @@ const GAL_CSS = 'html,body{margin:0!important;padding:0!important;min-height:0!i
   '.dc-g{display:grid;gap:10px;padding:1px}' +
   '.dc-c{border:1px solid #545c6a;border-radius:6px;overflow:hidden;cursor:pointer;background:var(--bg,#ffffff)}' +
   '.dc-c:hover,.dc-c:focus{outline:2px solid #ff00b7;outline-offset:-1px}' +
-  '.dc-p{padding:22px 18px;pointer-events:none;overflow:hidden}.dc-z{display:inline-block;vertical-align:top;max-width:' + GAL_W + 'px}.dc-z.largo{display:block;width:' + GAL_W + 'px}.dc-z>*{margin-top:0!important;margin-bottom:0!important}' +
+  '.dc-p{padding:22px 18px;pointer-events:none;overflow:hidden}.dc-z{display:inline-block;vertical-align:top;max-width:' + GAL_W + 'px}.dc-z.largo{display:block;width:' + GAL_W + 'px}.dc-z.menu{width:780px;max-width:none}.dc-z>*{margin-top:0!important;margin-bottom:0!important}' +
   '.dc-n{background:#232832;color:#dfe4ec;font:600 13px/1.4 system-ui,sans-serif;padding:7px 10px;border-top:1px solid #545c6a}' +
   '.dc-n span{font-weight:400;color:#b5bcc7;margin-left:6px}' +
   '.dc-h{margin:14px 0 2px!important;padding:0!important;font:700 12px/1.3 system-ui,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;color:#b5bcc7!important;background:none!important;-webkit-text-fill-color:#b5bcc7!important}.dc-h:first-child{margin-top:0!important}' +
@@ -916,6 +1076,7 @@ function ajustarGaleria() {
       x.style.width = ''; x.style.maxWidth = '';
       const b = x.firstElementChild;
       if (b && (/grid/.test(getComputedStyle(b).display) || w > GAL_W)) { x.classList.add('largo'); w = GAL_W; }
+      if (b && b.classList.contains('dc-nav')) { x.classList.add('largo', 'menu'); w = 780; } // menus are drawn in their computer version
       x.dataset.w = String(Math.max(1, w));
     }
     const w = +x.dataset.w;
@@ -965,7 +1126,7 @@ function renderLugar() {
   else {
     lg.innerHTML = '<h4>Where it goes</h4>' + ls.map((l, i) => '<label><input type="radio" name="lugar" value="' + i + '"' + (i === insIdx ? ' checked' : '') + '>' + esc(l.label) + '</label>').join('') +
       (pick && !pick.bloco ? '<div class="hint" style="padding:6px 0 0">What you selected comes from the site template; the block goes into the page text.</div>' : '');
-    $$('input', lg).forEach((r) => r.onchange = () => { insIdx = +r.value; });
+    $$('input', lg).forEach((r) => r.onchange = () => { insIdx = +r.value; lugarMarcado = true; });
   }
   top.appendChild(lg);
   top.appendChild(el('div', { id: 'ins-msg' }));
@@ -1645,6 +1806,7 @@ function renderCores() {
     r.querySelector('.reset').onclick = () => { setVar(k, null); renderCores(); };
     box.appendChild(r);
   }
+  p.appendChild(trocaPaginasCtl());
 }
 
 // ---------------- aba Fontes ----------------
@@ -1861,18 +2023,19 @@ function renderAjustes() {
   p.innerHTML = '<div class="hint">Everything you changed. Click to go to the element; ✕ undoes that adjustment.</div>';
   const ul = el('ul', { className: 'list' });
   if (nv) { const li = el('li'); li.innerHTML = '<div class="grow"><b>Site colors</b><div class="sub">' + esc(Object.keys(model.vars).map((k) => VAR_NAMES[k] || k).join(', ')) + '</div></div><button class="x" title="Reset all colors to the original">✕</button>'; li.querySelector('.x').onclick = () => { snap(true); model.vars = {}; changed(); renderCores(); }; ul.appendChild(li); }
+  if (model.site && model.site.vt) { const li = el('li'); li.innerHTML = '<div class="grow"><b>Animated page changes</b><div class="sub">@view-transition</div></div><button class="x" title="Undo this adjustment">✕</button>'; li.querySelector('.x').onclick = () => setTrocaPaginas(false); ul.appendChild(li); }
   model.rules.forEach((r) => {
     const li = el('li', { className: 'click' });
-    li.innerHTML = '<div class="grow"><b>' + esc(r.label || r.sel) + '</b> ' + (r.media === 'mobile' ? '<span class="tag">phone</span>' : '') + '<div class="sub" title="' + esc(r.sel) + '">' + esc(Object.keys(r.props).filter((k) => !k.startsWith('__')).join(', ')) + '</div></div><button class="x" title="Undo this adjustment">✕</button>';
+    li.innerHTML = '<div class="grow"><b>' + esc(r.label || r.sel) + '</b> ' + (r.media === 'mobile' ? '<span class="tag">phone</span>' : r.media === 'narrow' ? '<span class="tag">space under ' + esc(r.w) + ' px</span>' : '') + '<div class="sub" title="' + esc(r.sel) + '">' + esc(Object.keys(r.props).filter((k) => !k.startsWith('__')).join(', ')) + '</div></div><button class="x" title="Undo this adjustment">✕</button>';
     li.onclick = (e) => { if (e.target.closest('.x')) return; selectInFrame(r); };
     li.querySelector('.x').onclick = () => { snap(true); model.rules.splice(model.rules.indexOf(r), 1); changed(); renderEl(); };
     ul.appendChild(li);
   });
-  if (!nv && !model.rules.length) p.innerHTML += '<div class="empty">No adjustments yet.</div>';
+  if (!nv && !model.rules.length && !(model.site && model.site.vt)) p.innerHTML += '<div class="empty">No adjustments yet.</div>';
   p.appendChild(ul);
 }
 function selectInFrame(r) {
-  const plain = r.sel.replace(/html\[data-page="[^"]*"\]\s*/g, '');
+  const plain = (r.base || r.sel).replace(/html\[data-page="[^"]*"\]\s*/g, '');
   if (r.page && pageInfo && r.page !== pageInfo.page && /data-page/.test(r.sel)) { pendingSelect = plain; go(r.page); return; }
   pendingSelect = null; toFrame({ type: 'select', sel: plain.split(',')[0] });
 }
@@ -1896,8 +2059,10 @@ window.addEventListener('message', (e) => {
     inserirAqui('blocos'); filtrarGaleria();
     $$('#p-inserir .gal-cats button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.c === galFiltro)));
   }
+  if (m.type === 'espaco') recebeuEspaco(m);
   if (m.type === 'pick') {
-    pick = m; lugarMais = null;
+    if (!pick || pick.options[2].sel !== m.options[2].sel) { cond = ''; if (media === 'narrow') media = 'all'; }
+    pick = m; lugarMais = null; lugarMarcado = false;
     // always opens with the scope chosen last (default "Only this one"): opening on an old "whole site"
     // adjustment made the next change alter the whole site without anyone noticing
     scopeIdx = scopePref;

@@ -35,6 +35,12 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.8.0" date="2026-12-18">
+      <description>
+        <p>New in CSS: balanced titles, color tones, automatic text color, wave and arc edges, elements that appear on scroll, one element attached to another, and adjustments that depend on the available space or on the content.</p>
+        <p>12 ready-made menus in the Insert tab, without JavaScript, that fold into a button on small screens.</p>
+      </description>
+    </release>
     <release version="0.7.2" date="2026-12-18">
       <description>
         <p>Credits: Anavrin is now named as the author in the license, the notice and the attribution files.</p>

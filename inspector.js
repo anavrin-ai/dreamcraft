@@ -5,6 +5,7 @@
   const PANEL = 'http://127.0.0.1:' + (Number(location.port) - 1);
   const post = (m) => parent.postMessage(m, PANEL);
   let selecting = true, selected = null, selSel = '';
+  let depoisCss = 0; // anchored and animated elements only reach their place on the next frame: the outline follows
   let sels = []; // multi-selection (Shift + click): every chosen element; `selected` is the last one
 
   // the saved CSS (/dreamcraft/visual.css) is replaced by the panel's live CSS
@@ -85,7 +86,31 @@
   const count = (s) => { try { return document.querySelectorAll(s).length; } catch { return 0; } };
 
   const PROPS = ['min-height', 'left', 'top', 'position', 'color', 'background-color', 'background-image', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'line-height', 'text-align', 'text-transform', 'text-decoration-line',
-    'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-bottom', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'box-shadow', 'opacity', 'max-width', 'width', 'height', 'display', 'gap'];
+    'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'margin-top', 'margin-bottom', 'border-top-width', 'border-top-style', 'border-top-color', 'border-top-left-radius', 'box-shadow', 'opacity', 'max-width', 'width', 'height', 'display', 'gap', 'text-wrap', 'corner-shape'];
+
+  // the solid color behind an element (its own or the nearest ancestor's); null over a picture or gradient
+  const fundoDe = (el) => { for (let a = el; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.backgroundImage !== 'none') { const g = /^linear-gradient\(/.test(c.backgroundImage) && c.backgroundImage.match(/rgba?\([^)]*\)/g); return g && !c.backgroundImage.slice(10).includes('gradient') ? 'color-mix(in oklab, ' + g[0] + ', ' + g[g.length - 1] + ')' : null; } if (!/^transparent$|[,/] ?0\)$/.test(c.backgroundColor)) return c.backgroundColor; } return 'rgb(255, 255, 255)'; };
+  // one can be attached to the other (CSS anchor) when its containing block also holds the other
+  const prendivel = (a, b) => !a.offsetParent || (a.offsetParent !== b && a.offsetParent.contains(b));
+  // "Narrow space" (@container): the nearest level whose elements can become containers without changing size
+  function medirEspaco(sel) {
+    let els = []; try { els = [...document.querySelectorAll(sel)].slice(0, 60); } catch {}
+    if (!els.length) return null;
+    const dim = (x) => { const r = x.getBoundingClientRect(); return [r.width, r.height]; };
+    for (let up = 1; up <= 8; up++) {
+      const pais = els.map((x) => { let a = x; for (let i = 0; i < up && a; i++) a = a.parentElement; return a; });
+      if (pais.some((a) => !a || a === document.documentElement)) return null;
+      const ok = pais.every((a, i) => {
+        const antes = [...dim(a), ...dim(els[i])], v = a.style.getPropertyValue('container-type'), pr = a.style.getPropertyPriority('container-type');
+        a.style.setProperty('container-type', 'inline-size', 'important');
+        const depois = [...dim(a), ...dim(els[i])];
+        if (v) a.style.setProperty('container-type', v, pr); else { a.style.removeProperty('container-type'); if (!a.getAttribute('style')) a.removeAttribute('style'); }
+        return antes.every((n, j) => Math.abs(n - depois[j]) < 0.6);
+      });
+      if (ok) { const a = pais[0], c = getComputedStyle(a); return { up, w: Math.round(a.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)) }; }
+    }
+    return null;
+  }
 
   // somar = Shift + click: adds the element to the group (or removes it if it was there)
   function pick(el, arrasto, somar) {
@@ -108,7 +133,7 @@
     refresh();
     // path up to the page: picks an enclosing element in one click
     const trilha = []; if (!multi) for (let a = el.parentElement; a && a !== document.documentElement && trilha.length < 6; a = a.parentElement) trilha.push(label(a).split(' · ')[0]);
-    post({ type: 'pick', trilha, arrasto: !!arrasto, label: multi ? sels.length + T(' elements', ' elementos') : label(el), tag: el.tagName.toLowerCase(), size: [Math.round(r.width), Math.round(r.height)], computed, bloco: multi ? null : blocoInfo(el),
+    post({ type: 'pick', trilha, arrasto: !!arrasto, label: multi ? sels.length + T(' elements', ' elementos') : label(el), tag: el.tagName.toLowerCase(), size: [Math.round(r.width), Math.round(r.height)], computed, fundo: fundoDe(el), prende: sels.length === 2 && prendivel(sels[0], sels[1]), bloco: multi ? null : blocoInfo(el),
       multi: multi ? sels.map((x) => { const c = getComputedStyle(x); return { sel: pageSel(oneSel(x)), label: label(x), position: c.position, left: c.left, top: c.top }; }) : null,
       options: [{ scope: 'site', sel: site, n: count(site) }, { scope: 'page', sel: pageSel(site), n: count(pageSel(site)) }, { scope: 'one', sel: pageSel(one), n: sels.length }] });
   }
@@ -227,10 +252,10 @@
     return { md: top.dataset.dc, label: label(top), inserido: top.classList.contains('dc-block'), fc: top.dataset.fc || '', antes: mdSib(top, 'previousElementSibling'), depois: mdSib(top, 'nextElementSibling') };
   }
   function textoDaPagina() {
-    const all = [...document.querySelectorAll('[data-dc]')].filter((x) => !x.parentElement.closest('[data-dc]'));
+    const all = [...document.querySelectorAll('[data-dc]')].filter((x) => !x.parentElement.closest('[data-dc]') && !x.hasAttribute('data-dc-menu'));
     if (!all.length) return null;
     const file = all[0].dataset.dc.split(':')[0], mine = all.filter((x) => x.dataset.dc.startsWith(file + ':'));
-    return { primeiro: mine[0].dataset.dc, ultimo: mine[mine.length - 1].dataset.dc, arquivo: file };
+    return { primeiro: mine[0].dataset.dc, ultimo: mine[mine.length - 1].dataset.dc, arquivo: file, topo: document.body.dataset.dcTopo || '' };
   }
   // returns to the same scroll position when the preview reloads
   try { const k = '__scroll' + location.pathname, y = sessionStorage.getItem(k); if (y) { sessionStorage.removeItem(k); scrollTo(0, +y); } } catch {}
@@ -492,7 +517,7 @@
     if (!op && Date.now() < guiasAte && selected) { desenharGuias(candidatos(), uniao(sels)); clearTimeout(guiasT); guiasT = setTimeout(apagarGuias, guiasAte - Date.now() + 50); }
   }); };
   // while scrolling the hover outline would lag behind: hide it until the mouse moves
-  addEventListener('scroll', () => { H.style.display = 'none'; hovAlvo = null; esconderMais(); refresh(); }, { capture: true, passive: true }); addEventListener('resize', refresh);
+  addEventListener('scroll', () => { H.style.display = 'none'; hovAlvo = null; esconderMais(); refresh(); clearTimeout(depoisCss); depoisCss = setTimeout(refresh, 160); }, { capture: true, passive: true }); addEventListener('resize', refresh);
 
   const markSame = (sel) => {
     document.querySelectorAll('.__same').forEach((x) => x.classList.remove('__same'));
@@ -503,9 +528,10 @@
   addEventListener('message', (e) => {
     if (e.origin !== PANEL) return;
     const m = e.data || {};
-    if (m.type === 'css') { live.textContent = m.css; limparEmLinha(); requestAnimationFrame(refresh); }
+    if (m.type === 'css') { live.textContent = m.css; limparEmLinha(); requestAnimationFrame(refresh); clearTimeout(depoisCss); depoisCss = setTimeout(refresh, 160); }
     if (m.type === 'mode') { selecting = m.selecting; H.style.display = 'none'; if (!selecting) sels.forEach((x) => x.classList.remove('__selmov')); else sels.forEach((x) => x !== document.body && x.classList.add('__selmov')); }
     if (m.type === 'scope') markSame(m.sel);
+    if (m.type === 'espaco') post({ type: 'espaco', sel: m.sel, r: medirEspaco(m.sel) });
     if (m.type === 'select') { try { const el = document.querySelector(m.sel); if (el) { el.scrollIntoView({ block: 'center', behavior: m.instant ? 'instant' : 'smooth' }); setTimeout(() => pick(el), m.instant ? 30 : 350); } } catch {} }
     if (m.type === 'up' && selected) { let a = selected; for (let i = 0; i < m.n && a.parentElement && a.parentElement !== document.documentElement; i++) a = a.parentElement; if (a !== selected) pick(a); }
     if (m.type === 'parent' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement);
