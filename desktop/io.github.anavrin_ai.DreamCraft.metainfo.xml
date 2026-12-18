@@ -34,6 +34,11 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.7.2" date="2026-12-18">
+      <description>
+        <p>Credits: Anavrin is now named as the author in the license, the notice and the attribution files.</p>
+      </description>
+    </release>
     <release version="0.7.1" date="2026-12-17">
       <description>
         <p>F5 or Ctrl+R reloads the editor in the window.</p>
