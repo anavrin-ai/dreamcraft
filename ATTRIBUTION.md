@@ -7,10 +7,10 @@ Every asset in this repository, with its author, source and license. Code is cov
 
 | Path | Author | License |
 |---|---|---|
-| `assets/app-icon/` | DreamCraft contributors, drawn in VectorCraft (`assets/dreamcraft.vectorcraft`) | MIT OR Apache-2.0 |
-| `assets/dreamcraft.vectorcraft`, `assets/dreamcraft_icon*.png` | DreamCraft contributors | MIT OR Apache-2.0 |
-| `elements/` | DreamCraft contributors | MIT OR Apache-2.0 |
-| `example/` (pages, styles and `art/sample-banner.vectorcraft`) | DreamCraft contributors | MIT OR Apache-2.0 |
+| `assets/app-icon/` | Anavrin and the DreamCraft contributors, drawn in VectorCraft (`assets/dreamcraft.vectorcraft`) | MIT OR Apache-2.0 |
+| `assets/dreamcraft.vectorcraft`, `assets/dreamcraft_icon*.png` | Anavrin and the DreamCraft contributors | MIT OR Apache-2.0 |
+| `elements/` | Anavrin and the DreamCraft contributors | MIT OR Apache-2.0 |
+| `example/` (pages, styles and `art/sample-banner.vectorcraft`) | Anavrin and the DreamCraft contributors | MIT OR Apache-2.0 |
 
 The ready-made elements are original layouts. Product names, prices, people and quotes in them
 are placeholders, except one quote attributed to Dieter Rams and a sample link to gimp.org.

@@ -14,10 +14,10 @@ for s in (16, 24, 32, 48, 64, 128, 256, 512):
     with open(os.path.join(d, NAME + '.attribution'), 'w') as f:
         f.write(f"""asset:        {NAME}
 title:        DreamCraft app icon, Linux hicolor {s}x{s}
-author:       DreamCraft contributors
+author:       Anavrin and the DreamCraft contributors
 source:       original work (assets/dreamcraft.vectorcraft)
 license:      MIT OR Apache-2.0
 license-file: LICENSE-MIT, LICENSE-APACHE
-added:        {datetime.date.today().isoformat()} by DreamCraft contributors (icon sizes)
+added:        {datetime.date.today().isoformat()} by Anavrin and the DreamCraft contributors (icon sizes)
 notes:        Resized from assets/dreamcraft_icon.png by packaging/icons.py.
 """)

@@ -1,8 +1,8 @@
 asset:        dreamcraft.png
 title:        DreamCraft app icon, Linux hicolor 64x64
-author:       DreamCraft contributors
+author:       Anavrin and the DreamCraft contributors
 source:       original work (assets/dreamcraft.vectorcraft)
 license:      MIT OR Apache-2.0
 license-file: LICENSE-MIT, LICENSE-APACHE
-added:        2026-12-17 by DreamCraft contributors (icon sizes)
+added:        2026-12-17 by Anavrin and the DreamCraft contributors (icon sizes)
 notes:        Resized from assets/dreamcraft_icon.png by packaging/icons.py.

@@ -3,6 +3,7 @@
   "version": "0.7.1",
   "description": "A visual editor for websites, built for designers, with live bridges to VectorCraft and FigCraft. A community Crafting App.",
   "type": "module",
+  "author": "Anavrin",
   "license": "MIT OR Apache-2.0",
   "bin": {
     "dreamcraft": "server.mjs"
