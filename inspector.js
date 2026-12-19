@@ -114,15 +114,56 @@
     return null;
   }
 
+  // ---- groups (Ctrl+G): a click picks the whole group, a double click goes inside it, Esc comes back out ----
+  // Saved by the panel as { id, itens: [{ sel, t }] }. t is a signature (tag + text), to find the element again when blocks were added or moved.
+  let grupos = [];
+  const dentro = new Set(); // groups that are open (double click)
+  const assin = (el) => el.tagName.toLowerCase() + '|' + (el.textContent.trim().replace(/\s+/g, ' ').slice(0, 60) || el.getAttribute('src') || [...el.classList].filter((c) => !c.startsWith('__')).join(' '));
+  function membros(g) {
+    const els = []; let certos = 0;
+    for (const it of g.itens) {
+      const tag = it.t.split('|')[0]; let el = null;
+      try { el = document.querySelector(it.sel); } catch {}
+      if (el && assin(el) === it.t) certos++;
+      else {
+        const igual = [...document.getElementsByTagName(tag)].find((x) => !ui.contains(x) && !els.includes(x) && assin(x) === it.t);
+        if (igual) { el = igual; certos++; } else if (el && el.tagName.toLowerCase() !== tag) el = null;
+      }
+      if (el && !els.includes(el)) els.push(el);
+    }
+    return certos && els.length > 1 ? els : [];
+  }
+  // the groups that exist on the page, the outer ones first
+  function vivos() {
+    const l = grupos.map((g) => ({ id: g.id, els: membros(g) })).filter((g) => g.els.length);
+    const contem = (a, b) => a !== b && b.els.every((y) => a.els.some((x) => x.contains(y)));
+    return l.map((g) => ({ ...g, nivel: l.filter((o) => contem(o, g)).length })).sort((a, b) => a.nivel - b.nivel);
+  }
+  const gruposDe = (el) => vivos().filter((g) => g.els.some((x) => x.contains(el)));
+  // the selection split into units: each whole group counts as one
+  function unidades() {
+    const falta = new Set(sels), out = [];
+    for (const g of grupos.length ? vivos() : []) if (!dentro.has(g.id) && g.els.every((x) => falta.has(x))) { out.push(g); g.els.forEach((x) => falta.delete(x)); }
+    return out.concat([...falta].map((x) => ({ els: [x] })));
+  }
+  function infoGrupo() {
+    const un = unidades(), grupo = un.length === 1 && un[0].id || null, ab = selected ? gruposDe(selected).filter((g) => dentro.has(g.id)).pop() : null;
+    return { grupo, grupos: un.filter((u) => u.id).map((u) => u.id), aberto: ab ? ab.id : null, unidades: un.length,
+      label: grupo ? T('Group', 'Grupo') + ' · ' + sels.length + T(' elements', ' elementos') : sels.length > 1 ? sels.length + T(' elements', ' elementos') : selected ? label(selected) : '' };
+  }
+  const comum = (els) => { let p = els[0].parentElement; while (p && !els.every((x) => p.contains(x))) p = p.parentElement; return p || document.body; };
+
   // somar = Shift + click: adds the element to the group (or removes it if it was there)
-  function pick(el, arrasto, somar) {
+  function pick(el, arrasto, somar, direto, lista, novoGrupo) {
     if (el.closest('svg') && el.tagName.toLowerCase() !== 'svg') el = el.closest('svg');
     const raiz = (x) => x === document.body || x === document.documentElement;
     sels.forEach((x) => x.classList.remove('__selmov'));
+    if (!somar && dentro.size) { const gs = gruposDe(el).map((g) => g.id); for (const id of dentro) if (!gs.includes(id)) dentro.delete(id); }
+    const g = direto || lista || raiz(el) || !grupos.length ? null : gruposDe(el).find((x) => !dentro.has(x.id)), novos = lista || (g ? g.els : [el]);
     if (somar && sels.length && !raiz(el) && !sels.some(raiz)) {
-      if (sels.includes(el)) { if (sels.length > 1) sels = sels.filter((x) => x !== el); }
-      else sels = sels.filter((x) => !x.contains(el) && !el.contains(x)).concat(el); // never a parent and its child together: the last one stays
-    } else sels = [el];
+      if (novos.every((x) => sels.includes(x))) { if (sels.length > novos.length) sels = sels.filter((x) => !novos.includes(x)); }
+      else for (const n of novos) sels = sels.filter((x) => !x.contains(n) && !n.contains(x)).concat(n); // never a parent and its child together: the last one stays
+    } else sels = novos.slice();
     el = sels[sels.length - 1];
     selected = el;
     sels.forEach((x) => { if (!raiz(x)) x.classList.add('__selmov'); });
@@ -131,12 +172,12 @@
     const multi = sels.length > 1;
     const site = [...new Set(sels.map(siteSel))].join(', '), one = sels.map(oneSel).join(', ');
     const r = uniao(sels);
-    S.querySelector('span').textContent = multi ? sels.length + T(' elements', ' elementos') : label(el);
+    const ig = infoGrupo(); S.querySelector('span').textContent = ig.label;
     refresh();
     // path up to the page: picks an enclosing element in one click
     const trilha = []; if (!multi) for (let a = el.parentElement; a && a !== document.documentElement && trilha.length < 6; a = a.parentElement) trilha.push(label(a).split(' · ')[0]);
-    post({ type: 'pick', trilha, arrasto: !!arrasto, label: multi ? sels.length + T(' elements', ' elementos') : label(el), tag: el.tagName.toLowerCase(), size: [Math.round(r.width), Math.round(r.height)], computed, fundo: fundoDe(el), prende: sels.length === 2 && prendivel(sels[0], sels[1]), bloco: multi ? null : blocoInfo(el),
-      multi: multi ? sels.map((x) => { const c = getComputedStyle(x); return { sel: pageSel(oneSel(x)), label: label(x), position: c.position, left: c.left, top: c.top }; }) : null,
+    post({ type: 'pick', trilha, arrasto: !!arrasto, ...ig, novoGrupo: !!novoGrupo, tag: el.tagName.toLowerCase(), size: [Math.round(r.width), Math.round(r.height)], computed, fundo: fundoDe(el), prende: sels.length === 2 && prendivel(sels[0], sels[1]), bloco: multi ? null : blocoInfo(el),
+      multi: multi ? sels.map((x) => { const c = getComputedStyle(x); return { sel: pageSel(oneSel(x)), label: label(x), position: c.position, left: c.left, top: c.top, t: assin(x), bloco: ehBlocoTopo(x) ? { md: x.dataset.dc, label: label(x) } : null }; }) : null,
       options: [{ scope: 'site', sel: site, n: count(site) }, { scope: 'page', sel: pageSel(site), n: count(pageSel(site)) }, { scope: 'one', sel: pageSel(one), n: sels.length }] });
   }
   // rectangle around every chosen element
@@ -213,13 +254,14 @@
     const els = sels.filter((x) => x !== document.body && x !== document.documentElement && x.isConnected);
     if (!els.length) return;
     let ref;
-    if (els.length === 1) {
-      const p = els[0].parentElement; if (!p) return;
+    const un = unidades().map((u) => ({ els: u.els.filter((x) => els.includes(x)) })).filter((u) => u.els.length); // a group moves as one thing
+    if (un.length === 1) {
+      const p = comum(un[0].els); if (!p) return;
       const q = p.getBoundingClientRect(), c = getComputedStyle(p);
       ref = { left: q.left + num(c.borderLeftWidth) + num(c.paddingLeft), right: q.right - num(c.borderRightWidth) - num(c.paddingRight),
         top: q.top + num(c.borderTopWidth) + num(c.paddingTop), bottom: q.bottom - num(c.borderBottomWidth) - num(c.paddingBottom) };
     } else ref = uniao(els);
-    const rs = els.map((el) => ({ el, q: el.getBoundingClientRect(), dx: 0, dy: 0 }));
+    const rs = un.map((u) => ({ els: u.els, q: uniao(u.els), dx: 0, dy: 0 }));
     for (const it of rs) {
       const q = it.q;
       if (modo === 'esq') it.dx = ref.left - q.left;
@@ -240,8 +282,8 @@
     }
     for (const it of rs) { it.dx = Math.round(it.dx); it.dy = Math.round(it.dy); }
     if (!rs.some((it) => it.dx || it.dy)) return;
-    if (rs.length === 1) { post({ type: 'alinhado', um: { dx: rs[0].dx, dy: rs[0].dy } }); return; }
-    post({ type: 'alinhado', itens: rs.map((it) => { const c = getComputedStyle(it.el); return { sel: pageSel(oneSel(it.el)), label: label(it.el), position: c.position, left: c.left, top: c.top, dx: it.dx, dy: it.dy }; }) });
+    if (els.length === 1) { post({ type: 'alinhado', um: { dx: rs[0].dx, dy: rs[0].dy } }); return; }
+    post({ type: 'alinhado', itens: rs.flatMap((it) => it.els.map((el) => { const c = getComputedStyle(el); return { sel: pageSel(oneSel(el)), label: label(el), position: c.position, left: c.left, top: c.top, dx: it.dx, dy: it.dy }; })) });
   }
   const apagarGuias = () => guiasEl.forEach((d) => { d.style.display = 'none'; });
   let guiasAte = 0, guiasT = 0;
@@ -341,9 +383,10 @@
       const alvo = arr.alvo;
       arr.on = true; H.style.display = 'none';
       try { document.documentElement.setPointerCapture(arr.id); } catch {}
-      pick(alvo, true);
-      let html = paraBiblioteca(alvo); if (html.length > 3e6) html = '';
-      post({ type: 'arrasto', fase: 'inicio', x: e.clientX, y: e.clientY, item: html ? { html, nome: nomeDe(alvo) } : null });
+      const varios = sels.length > 1 ? sels.slice().sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) : null;
+      if (!varios) pick(alvo, true);
+      let html = varios ? '<div>\n' + varios.map(paraBiblioteca).join('\n') + '\n</div>' : paraBiblioteca(alvo); if (html.length > 3e6) html = '';
+      post({ type: 'arrasto', fase: 'inicio', x: e.clientX, y: e.clientY, item: html ? { html, nome: nomeDe(varios ? varios[0] : alvo) } : null });
       return;
     }
     post({ type: 'arrasto', fase: 'move', x: e.clientX, y: e.clientY });
@@ -494,18 +537,23 @@
     if (!(sels.length > 1 && sels.some((x) => x.contains(e.target)))) pick(e.target); // inside the group: keeps the group
     post({ type: 'menu', x: e.clientX, y: e.clientY });
   }, true);
+  // double click: goes inside the group and picks the piece under the mouse
+  addEventListener('dblclick', (e) => {
+    if (!selecting || isUi(e.target) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const g = gruposDe(e.target).find((x) => !dentro.has(x.id)); if (g) { dentro.add(g.id); pick(e.target); }
+  }, true);
   // keyboard shortcuts pressed in the preview go to the panel (copy, paste, duplicate, delete, undo…)
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (/^(input|textarea|select)$/i.test((document.activeElement || {}).tagName || '')) return;
-    if ((mod && /^[cxvdzys]$/.test(k)) || k === 'delete' || (!mod && !e.altKey && /^[vn]$/.test(k)) || (!mod && e.altKey && /^[adhwsv]$/.test(k))) {
+    if ((mod && /^[cxvdzysg]$/.test(k)) || k === 'delete' || (!mod && !e.altKey && /^[vn]$/.test(k)) || (!mod && e.altKey && /^[adhwsv]$/.test(k))) {
       e.preventDefault();
       post({ type: 'key', key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey });
     }
   });
   addEventListener('click', () => post({ type: 'menu-close' }), true);
   // Esc: climbs to the enclosing element
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && sels.length > 1) pick(selected); else if (e.key === 'Escape' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement); else if (e.key === 'Escape') post({ type: 'key', key: 'Escape' }); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected && dentro.size) { dentro.delete([...dentro].pop()); pick(selected); } else if (e.key === 'Escape' && sels.length > 1) { const um = unidades().length === 1; pick(um ? comum(sels) : selected, false, false, um); } else if (e.key === 'Escape' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement); else if (e.key === 'Escape') post({ type: 'key', key: 'Escape' }); });
   let refPend = false;
   const grupoEl = [];
   const refresh = () => { if (refPend) return; refPend = true; requestAnimationFrame(() => {
@@ -533,10 +581,16 @@
     if (m.type === 'css') { live.textContent = m.css; limparEmLinha(); requestAnimationFrame(refresh); clearTimeout(depoisCss); depoisCss = setTimeout(refresh, 160); }
     if (m.type === 'mode') { selecting = m.selecting; H.style.display = 'none'; if (!selecting) sels.forEach((x) => x.classList.remove('__selmov')); else sels.forEach((x) => x !== document.body && x.classList.add('__selmov')); }
     if (m.type === 'scope') markSame(m.sel);
+    if (m.type === 'grupos') {
+      grupos = m.lista; for (const id of dentro) if (!grupos.some((g) => g.id === id)) dentro.delete(id);
+      const ig = infoGrupo(); if (selected) S.querySelector('span').textContent = ig.label;
+      post({ type: 'grupoAgora', ...ig, vivos: vivos().map((g) => g.id) });
+    }
+    if (m.type === 'escolhe') { const els = m.sels.map((x) => document.querySelector(x)).filter(Boolean); if (els.length) { els[0].scrollIntoView({ block: 'center', behavior: 'instant' }); setTimeout(() => pick(els[0], false, false, true, els, m.agrupar), 30); } }
     if (m.type === 'espaco') post({ type: 'espaco', sel: m.sel, r: medirEspaco(m.sel) });
     if (m.type === 'select') { try { const el = document.querySelector(m.sel); if (el) { el.scrollIntoView({ block: 'center', behavior: m.instant ? 'instant' : 'smooth' }); setTimeout(() => pick(el), m.instant ? 30 : 350); } } catch {} }
-    if (m.type === 'up' && selected) { let a = selected; for (let i = 0; i < m.n && a.parentElement && a.parentElement !== document.documentElement; i++) a = a.parentElement; if (a !== selected) pick(a); }
-    if (m.type === 'parent' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement);
+    if (m.type === 'up' && selected) { let a = selected; for (let i = 0; i < m.n && a.parentElement && a.parentElement !== document.documentElement; i++) a = a.parentElement; if (a !== selected) pick(a, false, false, true); }
+    if (m.type === 'parent' && selected && selected.parentElement && selected.parentElement !== document.documentElement) pick(selected.parentElement, false, false, true);
     if (m.type === 'alvo') { const b = m.x == null ? null : blocoNoPonto(m.x, m.y); if (b) { box(b, H); H.style.outline = '2px solid #ff66d1'; } else { H.style.display = 'none'; H.style.outline = ''; } }
     if (m.type === 'solta') { H.style.display = 'none'; H.style.outline = ''; const b = blocoNoPonto(m.x, m.y); post({ type: 'solta', id: m.id, bloco: b ? blocoInfo(b) : null }); }
     if (m.type === 'lang') lang = m.lang === 'pt' ? 'pt' : 'en';

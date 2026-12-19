@@ -404,7 +404,7 @@ function changed() {
   dirty = true; pushCSS(); updateStatus(); markSections();
   if (!$('#p-ajustes').hidden) renderAjustes();
 }
-function restore(json) { model = JSON.parse(json); dirty = true; pushCSS(); updateStatus(); renderEl(); renderCores(); renderFontes(); renderAjustes(); }
+function restore(json) { model = JSON.parse(json); dirty = true; pushCSS(); updateStatus(); renderEl(); renderCores(); renderFontes(); renderAjustes(); mandarGrupos(); }
 async function mdStep(item, refazer) {
   try { await api('/api/blocks/undo', { op: item.md, refazer }); }
   catch (e) { alertMsg(e.message); return false; }
@@ -636,7 +636,7 @@ function moverItens(itens) {
 // Align bar: the preview measures and answers how far each element moves
 function alinhar(modo) { if (pick && pick.tag !== 'body') toFrame({ type: 'alinhar', modo }); }
 function estadoAlinhar() {
-  const n = !pick || pick.tag === 'body' ? 0 : pick.multi ? pick.multi.length : 1;
+  const n = !pick || pick.tag === 'body' ? 0 : pick.multi ? pick.unidades || pick.multi.length : 1;
   $$('#alinhar button').forEach((b) => { b.disabled = /^d[hv]$/.test(b.dataset.a) ? n < 3 : n < 1; });
 }
 function renderEl() {
@@ -648,6 +648,7 @@ function renderEl() {
       '<li>With the element chosen: <b>drag the handles</b> (right, bottom, corner) to resize it, <b>drag the element</b> to move it, and use the <b>arrow keys</b> to nudge it (Shift = 10 px).</li>' +
       '<li>To keep it in the Library, drag it by the pink name tag.</li>' +
       '<li><kbd>Shift</kbd> + click adds (or removes) elements to the selection: adjustments apply to all of them and they move together.</li>' +
+      '<li><kbd>Ctrl</kbd> + <kbd>G</kbd> groups what you chose: one click picks the whole group, a double click picks one piece and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> ungroups.</li>' +
       '<li>While moving or resizing, <b>smart guides</b> show alignment with the other elements and the distances; the element snaps to them (hold <kbd>Alt</kbd> to move freely).</li>' +
       '<li>Clicked a small piece? <kbd>Esc</kbd> or the path at the top of the panel picks the enclosing block.</li>' +
       '<li>To open a link: <kbd>Ctrl</kbd> + click, or <b>Browse</b> mode (<kbd>N</kbd>). <kbd>V</kbd> goes back to selecting.</li>' +
@@ -672,6 +673,12 @@ function renderEl() {
   $$('#media button', head).forEach((b) => b.onclick = () => { if (b.dataset.m === 'narrow') { pedirEspaco(); return; } media = b.dataset.m; renderEl(); });
   $('#vc-style', head).onclick = trazerEstilo;
   blocoCtls(head);
+  if (pick.multi || pick.aberto) {
+    const d = el('div', { className: 'row2' }), bt = (t, fn, title) => { const b = el('button', { className: 'btn small', type: 'button', textContent: t, title }); b.onclick = fn; d.append(b); };
+    if (pick.multi && !pick.grupo) bt('Group', agrupar, 'Ctrl+G');
+    if (paraDesagrupar().length) bt('Ungroup', desagrupar, 'Ctrl+Shift+G');
+    head.append(d);
+  }
   if (avisoBloco) { head.prepend(el('div', { className: 'msg ' + (avisoBloco.startsWith('!') ? 'err' : 'ok'), textContent: avisoBloco.replace(/^!/, ''), style: 'margin:0 0 10px' })); avisoBloco = ''; }
 
   const isText = !['img', 'svg'].includes(pick.tag);
@@ -1287,6 +1294,67 @@ function blocoCtls(head) {
   head.appendChild(el('div', { id: 'blk-edit' }));
 }
 
+// ---------------- groups ----------------
+// Ctrl+G keeps the chosen elements together (model.groups); Ctrl+Shift+G lets them go. Groups can hold other groups.
+let pendingGrupo = null, gruposVivos = null;
+const semPagina = (s) => s.replace(/html\[data-page="[^"]*"\]\s*/g, '');
+const mandarGrupos = () => { if (pageInfo) toFrame({ type: 'grupos', lista: (model.groups || []).filter((g) => g.page === pageInfo.page) }); };
+const paraDesagrupar = () => !pick ? [] : pick.grupo ? [pick.grupo] : pick.grupos && pick.grupos.length ? pick.grupos : pick.aberto ? [pick.aberto] : [];
+function agrupar() {
+  if (!pick || !pick.multi) return avisar('Choose two or more elements first, with Shift + click.', false);
+  if (pick.grupo) return avisar('These are already a group.', false);
+  snap(true);
+  model.groups = [...(model.groups || []), { id: uid('g'), page: pageInfo.page, label: pick.multi.map((x) => x.label.split(' · ')[0]).slice(0, 3).join(', ') + (pick.multi.length > 3 ? '…' : ''), itens: pick.multi.map((x) => ({ sel: semPagina(x.sel), t: x.t })) }];
+  changed(); mandarGrupos();
+  avisar('Grouped. Double-click to edit one piece; Ctrl+Shift+G ungroups.');
+}
+function desagrupar() {
+  const ids = paraDesagrupar();
+  if (!ids.length) return avisar('There is no group here.', false);
+  snap(true); model.groups = model.groups.filter((g) => !ids.includes(g.id)); if (!model.groups.length) delete model.groups;
+  changed(); mandarGrupos(); avisar('Ungrouped.');
+}
+function grupoAgora(m) {
+  gruposVivos = m.vivos;
+  if (pick && m.label) { Object.assign(pick, { grupo: m.grupo, grupos: m.grupos, aberto: m.aberto, unidades: m.unidades, label: m.label }); if (m.grupo) scopeIdx = 2; toFrame({ type: 'scope', sel: curSel() }); renderEl(); }
+  if (!$('#p-ajustes').hidden) renderAjustes();
+}
+// the chosen blocks inserted with DreamCraft, or null if something else is in the selection
+function blocosEscolhidos() {
+  if (!pick) return null;
+  if (!pick.multi) return pick.bloco && pick.bloco.inserido ? [pick.bloco] : null;
+  const bs = pick.multi.map((x) => x.bloco), arq = (b) => b.md.split(':')[0];
+  return bs.every(Boolean) && bs.every((b) => arq(b) === arq(bs[0])) ? bs.sort((a, b) => a.md.split(':')[1] - b.md.split(':')[1]) : null;
+}
+const soBlocos = () => avisar('Only blocks inserted with DreamCraft can be copied, duplicated or deleted, and this selection has something that came with the site.', false);
+const lerVarios = async (bs) => { const out = []; for (const b of bs) out.push((await api('/api/blocks/read', { md: b.md })).html); return out; };
+async function inserirVarios(L, htmls, grupo, texto) {
+  const r = await api('/api/blocks/insertMany', { ...L, htmls });
+  pendingGrupo = { sels: r.sels, agrupar: grupo }; aposMudanca(r, texto);
+}
+async function copiarVarios(cortar) {
+  const bs = blocosEscolhidos(); if (!bs) return soBlocos();
+  try {
+    clip.bloco = { htmls: await lerVarios(bs), grupo: !!pick.grupo, label: pick.label };
+    if (cortar) aposMudanca(await api('/api/blocks/removeMany', { mds: bs.map((b) => b.md) }), 'Cut. Click where you want it and use Paste (Ctrl+V).');
+    else avisar('Copied: ' + pick.label + '.');
+  } catch (e) { avisar(e.message, false); }
+}
+async function duplicarVarios() {
+  const bs = blocosEscolhidos(); if (!bs) return soBlocos();
+  try { await inserirVarios({ md: bs[bs.length - 1].md, onde: 'depois' }, await lerVarios(bs), !!pick.grupo, 'Duplicated.'); } catch (e) { avisar(e.message, false); }
+}
+async function excluirVarios() {
+  const bs = blocosEscolhidos(); if (!bs) return soBlocos();
+  try { aposMudanca(await api('/api/blocks/removeMany', { mds: bs.map((b) => b.md) }), 'Deleted. Ctrl+Z brings it back.'); } catch (e) { avisar(e.message, false); }
+}
+// a block deleted by itself leaves its group
+function tirarDoGrupo(sel) {
+  if (!(model.groups || []).some((g) => g.page === pageInfo.page && g.itens.some((i) => i.sel === sel))) return;
+  snap(true); model.groups = model.groups.map((g) => g.page === pageInfo.page ? { ...g, itens: g.itens.filter((i) => i.sel !== sel) } : g).filter((g) => g.itens.length > 1);
+  dirty = true; updateStatus();
+}
+
 // ---------------- right click: command menu ----------------
 // Cut/copy/paste/duplicate/delete work on blocks inserted by DreamCraft (the author's own text is
 // protected). Style commands (colors, copy/paste style, hide…) work on everything.
@@ -1298,6 +1366,7 @@ const COR_SITE = [['--accent', 'Accent'], ['--accent-2', 'Dark accent'], ['--cya
 const avisar = (t, ok = true) => alertMsg(t, ok);
 
 async function copiarBloco(cortar) {
+  if (pick && pick.multi) return copiarVarios(cortar);
   const b = pick && pick.bloco;
   if (!b || !b.inserido) return avisar('Only blocks inserted by DreamCraft can be ' + (cortar ? 'cut' : 'copied') + '. Edit the page text in your text editor.', false);
   try {
@@ -1311,19 +1380,24 @@ async function colarBloco(onde = 'depois') {
   const c = clip.bloco;
   if (!c) return avisar('Nothing copied yet. Right-click an inserted block › Copy.', false);
   const b = pick && pick.bloco, t = pageInfo && pageInfo.texto;
-  const L = b ? { md: b.md, onde } : t ? { md: t.ultimo, onde: 'fim' } : null;
+  const bs = !b && blocosEscolhidos();
+  const L = bs ? { md: bs[bs.length - 1].md, onde: 'depois' } : b ? { md: b.md, onde } : t ? { md: t.ultimo, onde: 'fim' } : null;
   if (!L) return avisar('This page has no editable source to paste into.', false);
+  if (c.htmls) { try { await inserirVarios(L, c.htmls, c.grupo, 'Pasted.'); } catch (e) { avisar(e.message, false); } return; }
   try { aposMudanca(await api('/api/blocks/insert', { ...L, html: c.html }), 'Pasted.'); } catch (e) { avisar(e.message, false); }
 }
 async function duplicarBloco() {
+  if (pick && pick.multi) return duplicarVarios();
   const b = pick && pick.bloco;
   if (!b || !b.inserido) return avisar('Only blocks inserted by DreamCraft can be duplicated.', false);
   try { const { html } = await api('/api/blocks/read', { md: b.md }); aposMudanca(await api('/api/blocks/insert', { md: b.md, onde: 'depois', html }), 'Duplicated.'); }
   catch (e) { avisar(e.message, false); }
 }
 function excluirBloco() {
+  if (pick && pick.multi) return excluirVarios();
   const b = pick && pick.bloco;
   if (!b || !b.inserido) return avisar('Only blocks inserted by DreamCraft can be deleted. To take a site element out of view, use Hide.', false);
+  tirarDoGrupo(semPagina(pick.options[2].sel));
   blocoAcao('remove', { md: b.md }, 'Deleted. Ctrl+Z brings it back.');
 }
 async function substituirElemento(arquivo, nome) {
@@ -1388,16 +1462,19 @@ function swatches(tipo) {
 }
 // items: [label, action | submenu[], { atalho, off, dica }] ; '-' = separator ; { html } = free content
 function itensMenu() {
-  const b = pick.bloco, ins = b && b.inserido, temClip = !!clip.bloco, md = !!(b || (pageInfo && pageInfo.texto));
+  const b = pick.bloco, ins = b && b.inserido, varios = !!blocosEscolhidos(), temClip = !!clip.bloco, md = !!(b || (pageInfo && pageInfo.texto));
   const BL = CATEGORIAS.map((cat) => [cat, BLOCOS.filter((x) => x[2] === cat).map(([nome, arquivo]) => [nome, () => ins ? substituirElemento(arquivo, nome) : null])]);
   return [
     { titulo: pick.label },
-    ['Cut', () => copiarBloco(true), { atalho: 'Ctrl+X', off: !ins }],
-    ['Copy', () => copiarBloco(false), { atalho: 'Ctrl+C', off: !ins }],
+    ['Cut', () => copiarBloco(true), { atalho: 'Ctrl+X', off: !varios }],
+    ['Copy', () => copiarBloco(false), { atalho: 'Ctrl+C', off: !varios }],
     ['Paste after', () => colarBloco('depois'), { atalho: 'Ctrl+V', off: !temClip || !md, dica: temClip ? clip.bloco.label : '' }],
-    ['Paste before', () => colarBloco('antes'), { off: !temClip || !b }],
-    ['Duplicate', duplicarBloco, { atalho: 'Ctrl+D', off: !ins }],
-    ['Delete', excluirBloco, { atalho: 'Delete', off: !ins }],
+    ['Paste before', () => colarBloco('antes'), { off: !temClip || !b || !!(clip.bloco && clip.bloco.htmls) }],
+    ['Duplicate', duplicarBloco, { atalho: 'Ctrl+D', off: !varios }],
+    ['Delete', excluirBloco, { atalho: 'Delete', off: !varios }],
+    '-',
+    ['Group', agrupar, { atalho: 'Ctrl+G', off: !pick.multi || !!pick.grupo, dica: pick.multi ? '' : 'Shift + click chooses several' }],
+    ['Ungroup', desagrupar, { atalho: 'Ctrl+Shift+G', off: !paraDesagrupar().length }],
     '-',
     ['Fill (background)', [swatches('fundo'), ['More options…', () => abrirSecao('Fundo')], ['Gradient…', () => { setProps({ 'background-image': 'linear-gradient(135deg, var(--accent), var(--accent-2, #ff8ad9))' }); abrirSecao('Fundo'); }]]],
     ['Text color', [swatches('texto'), ['More options…', () => abrirSecao('Text')]]],
@@ -1470,12 +1547,13 @@ function atalho(k, ctrl, shift, alt) {
   if (k === 'escape' && !menuEl.hidden) { fecharMenu(); return true; }
   if (ctrl && alt && k === 'c' && pick) { copiarEstilo(); return true; }
   if (ctrl && alt && k === 'v' && pick) { colarEstilo(); return true; }
-  const ins = pick && pick.bloco && pick.bloco.inserido; // on the author's own text, Ctrl+C/X/D do nothing
+  if (ctrl && k === 'g') { shift ? desagrupar() : agrupar(); return true; }
+  const ins = !!blocosEscolhidos(); // on the author's own text, Ctrl+C/X/D do nothing
   if (ctrl && k === 'c' && ins) { copiarBloco(false); return true; }
   if (ctrl && k === 'x' && ins) { copiarBloco(true); return true; }
   if (ctrl && k === 'v' && clip.bloco) { colarBloco('depois'); return true; }
   if (ctrl && k === 'd' && ins) { duplicarBloco(); return true; }
-  if (k === 'delete' && pick && pick.bloco && pick.bloco.inserido) { excluirBloco(); return true; }
+  if (k === 'delete' && ins) { excluirBloco(); return true; }
   if (ctrl && k === 'z') { shift ? redo() : undo(); return true; }
   if (ctrl && k === 'y') { redo(); return true; }
   if (ctrl && k === 's') { save(); return true; }
@@ -2024,6 +2102,14 @@ function renderAjustes() {
   const ul = el('ul', { className: 'list' });
   if (nv) { const li = el('li'); li.innerHTML = '<div class="grow"><b>Site colors</b><div class="sub">' + esc(Object.keys(model.vars).map((k) => VAR_NAMES[k] || k).join(', ')) + '</div></div><button class="x" title="Reset all colors to the original">✕</button>'; li.querySelector('.x').onclick = () => { snap(true); model.vars = {}; changed(); renderCores(); }; ul.appendChild(li); }
   if (model.site && model.site.vt) { const li = el('li'); li.innerHTML = '<div class="grow"><b>Animated page changes</b><div class="sub">@view-transition</div></div><button class="x" title="Undo this adjustment">✕</button>'; li.querySelector('.x').onclick = () => setTrocaPaginas(false); ul.appendChild(li); }
+  (model.groups || []).forEach((g) => {
+    if (gruposVivos && pageInfo && g.page === pageInfo.page && !gruposVivos.includes(g.id)) return; // its blocks were deleted
+    const li = el('li', { className: 'click' });
+    li.innerHTML = '<div class="grow"><b>Group: ' + esc(g.label || '') + '</b><div class="sub">' + esc(g.page) + ' · ' + g.itens.length + ' elements</div></div><button class="x" title="Ungroup">✕</button>';
+    li.onclick = (e) => { if (!e.target.closest('.x')) selectInFrame({ sel: 'html[data-page="' + g.page + '"] ' + g.itens[0].sel, page: g.page }); };
+    li.querySelector('.x').onclick = () => { snap(true); model.groups = model.groups.filter((x) => x !== g); if (!model.groups.length) delete model.groups; changed(); mandarGrupos(); };
+    ul.appendChild(li);
+  });
   model.rules.forEach((r) => {
     const li = el('li', { className: 'click' });
     li.innerHTML = '<div class="grow"><b>' + esc(r.label || r.sel) + '</b> ' + (r.media === 'mobile' ? '<span class="tag">phone</span>' : r.media === 'narrow' ? '<span class="tag">space under ' + esc(r.w) + ' px</span>' : '') + '<div class="sub" title="' + esc(r.sel) + '">' + esc(Object.keys(r.props).filter((k) => !k.startsWith('__')).join(', ')) + '</div></div><button class="x" title="Undo this adjustment">✕</button>';
@@ -2031,7 +2117,7 @@ function renderAjustes() {
     li.querySelector('.x').onclick = () => { snap(true); model.rules.splice(model.rules.indexOf(r), 1); changed(); renderEl(); };
     ul.appendChild(li);
   });
-  if (!nv && !model.rules.length && !(model.site && model.site.vt)) p.innerHTML += '<div class="empty">No adjustments yet.</div>';
+  if (!nv && !model.rules.length && !model.groups && !(model.site && model.site.vt)) p.innerHTML += '<div class="empty">No adjustments yet.</div>';
   p.appendChild(ul);
 }
 function selectInFrame(r) {
@@ -2049,8 +2135,9 @@ window.addEventListener('message', (e) => {
   if (m.type === 'ready') {
     const css1 = !pageInfo || !pageInfo.css; pageInfo = m; siteVars = m.vars; $('#addr-in').value = m.path;
     $$('#langs button').forEach((b) => b.setAttribute('aria-pressed', String(m.lang.slice(0, 2) === ({ '/': 'pt', '/en/': 'en', '/es/': 'es' })[b.dataset.p])));
-    ocupado(''); pick = null; lugarMais = null; pushCSS(true); toFrame({ type: 'mode', selecting: modeSel }); renderEl(); renderCores(); renderInserir();
+    ocupado(''); pick = null; lugarMais = null; pushCSS(true); toFrame({ type: 'mode', selecting: modeSel }); mandarGrupos(); renderEl(); renderCores(); renderInserir();
     if (!$('#p-biblioteca').hidden) { if (css1) renderBiblio(); else libOnde(); }
+    if (pendingGrupo) { toFrame({ type: 'escolhe', ...pendingGrupo, sels: pendingGrupo.sels.map((x) => '[data-dc^="' + x + '"]') }); pendingGrupo = null; pendingSelect = null; }
     if (pendingSelect) { toFrame({ type: 'select', sel: pendingSelect.split(',')[0], instant: true }); pendingSelect = null; }
   }
   if (m.type === 'mais') {
@@ -2060,18 +2147,20 @@ window.addEventListener('message', (e) => {
     $$('#p-inserir .gal-cats button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.c === galFiltro)));
   }
   if (m.type === 'espaco') recebeuEspaco(m);
+  if (m.type === 'grupoAgora') grupoAgora(m);
   if (m.type === 'pick') {
     if (!pick || pick.options[2].sel !== m.options[2].sel) { cond = ''; if (media === 'narrow') media = 'all'; }
     pick = m; lugarMais = null; lugarMarcado = false;
     // always opens with the scope chosen last (default "Only this one"): opening on an old "whole site"
     // adjustment made the next change alter the whole site without anyone noticing
-    scopeIdx = scopePref;
+    scopeIdx = m.grupo ? 2 : scopePref;
     toFrame({ type: 'scope', sel: curSel() });
     // in the Insert tab, clicking the site only picks where the block goes; after inserting, Element opens
     if (m.arrasto) renderEl(); // dragging into the library: don't switch tabs
     else if (!$('#p-biblioteca').hidden && !avisoBloco) { insIdx = 0; renderEl(); libOnde(); }
     else if (!$('#p-inserir').hidden && !avisoBloco) { insIdx = 0; renderEl(); renderInserir(); }
     else { showTab('el'); renderEl(); }
+    if (m.novoGrupo) agrupar();
   }
   if (m.type === 'key' && m.key === 'Escape') { if (!menuEl.hidden) fecharMenu(); else { pick = null; toFrame({ type: 'deselect' }); renderEl(); } }
   else if (m.type === 'key') atalho(m.key, m.ctrl, m.shift, m.alt);

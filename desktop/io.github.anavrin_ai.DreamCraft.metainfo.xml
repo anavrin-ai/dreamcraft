@@ -35,6 +35,11 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.9.0" date="2026-12-19">
+      <description>
+        <p>New: groups. Ctrl+G, the right-click menu or the Group button keeps the chosen elements together, to move, align and style as one thing; Ctrl+Shift+G ungroups.</p>
+      </description>
+    </release>
     <release version="0.8.1" date="2026-12-18">
       <description>
         <p>Fixed: putting a ready-made menu at the top of a page could undo the "only this one" adjustments already made on that page.</p>

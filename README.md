@@ -95,6 +95,10 @@ The editor comes in **English** and **Brazilian Portuguese** (EN / PT button in 
 - **Multi-selection.** `Shift` + click adds an element to the selection, or removes it. Every adjustment
   applies to the whole group, and the group moves together, each element from its own position. `Esc` goes
   back to a single element.
+- **Groups.** `Ctrl+G` (or the right-click menu) keeps the chosen elements together: one click picks the
+  whole group, a double click picks one piece, `Esc` comes back out, and `Ctrl+Shift+G` ungroups. A group
+  moves, aligns and takes styles as one thing, and can hold other groups. When it only has blocks inserted
+  with DreamCraft, it can also be copied, duplicated and deleted.
 - **Where it applies.** *Only this one* (the default, remembered between sessions), *everything like this
   on this page*, or *everything like this on every page*. **Phone only** mode applies below 640 px.
 - **Text:** font, size, weight, color with opacity, tracking, leading, alignment, case, italic, underline.
@@ -162,6 +166,7 @@ resizable side panel, and notices in the corner that never switch tabs.
 | Undo / redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Save | `Ctrl+S` |
 | Duplicate | `Ctrl+D` |
+| Group / ungroup | `Ctrl+G` / `Ctrl+Shift+G` |
 | Copy / cut / paste block | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` |
 | Copy / paste style | `Ctrl+Alt+C` / `Ctrl+Alt+V` |
 | Delete | `Delete` |

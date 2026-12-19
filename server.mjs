@@ -200,6 +200,8 @@ http.createServer(async (req, res) => {
       else if (action === 'insert') r = blocks.insert(b.elemento ? { md: b.md, onde: b.onde, html: elements.read(b.elemento) } : b);
       else if (action === 'replace') r = blocks.replace(b.elemento ? { ...b, html: elements.read(b.elemento) } : b);
       else if (action === 'remove') { r = blocks.remove(b); fc.pruneUnused(); }
+      else if (action === 'insertMany') r = blocks.insertMany(b);
+      else if (action === 'removeMany') { r = blocks.removeMany(b); fc.pruneUnused(); }
       else if (action === 'move') r = blocks.move(b);
       else if (action === 'moveTo') r = blocks.moveTo(b);
       else if (action === 'undo') r = blocks.undo(b.op, !!b.refazer);

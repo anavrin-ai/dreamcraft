@@ -99,6 +99,41 @@ export function remove({ md }) {
   return { op: write(f, before, L.join('\n')) };
 }
 
+// several blocks at once (a group): one change, one undo
+export function insertMany({ md, onde, htmls }) {
+  onde = WHERE[onde] || onde;
+  if (!Array.isArray(htmls) || !htmls.length || htmls.length > 100) throw new Error('Invalid block.');
+  const { rel, ini, fim } = position(md);
+  const f = file(rel);
+  const before = fs.readFileSync(f, 'utf8');
+  const L = before.split('\n');
+  const at = (onde === 'before' || onde === 'start') ? ini - 1 : fim;
+  if (at < 0 || at > L.length) throw new Error('The page has changed; reload the preview.');
+  const add = at > 0 && L[at - 1].trim() !== '' ? [''] : [], sels = [];
+  htmls.forEach((h, i) => {
+    const b = cleanHtml(h).split('\n');
+    if (!isBlock(b[0])) throw new Error('Invalid block.');
+    if (/^<[^>]*\bdc-nav\b/.test(b[0])) skipMenus();
+    if (i) add.push('');
+    sels.push(rel + ':' + (at + add.length + 1) + ':'); add.push(...b);
+  });
+  if (at >= L.length || L[at].trim() !== '') add.push('');
+  L.splice(at, 0, ...add);
+  return { op: write(f, before, L.join('\n')), sels };
+}
+export function removeMany({ mds }) {
+  if (!Array.isArray(mds) || !mds.length) throw new Error('Invalid position.');
+  const ps = mds.map(piece).sort((a, b) => b.ini - a.ini), { f, L, rel } = ps[0];
+  if (ps.some((p, i) => p.rel !== rel || (i && p.fim >= ps[i - 1].ini))) throw new Error('Invalid position.');
+  const before = L.join('\n');
+  for (const { ini, fim } of ps) {
+    const a = ini - 1; let n = fim - ini + 1;
+    if (L[a + n] !== undefined && L[a + n].trim() === '' && (a === 0 || L[a - 1].trim() === '')) n++;
+    L.splice(a, n);
+  }
+  return { op: write(f, before, L.join('\n')) };
+}
+
 // swaps the block with its neighbour (outro: data-dc of the block above or below)
 export function move({ md, outro }) {
   const a = piece(md), b = position(outro);

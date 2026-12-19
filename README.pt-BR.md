@@ -93,6 +93,10 @@ O editor vem em **inglês** e **português do Brasil** (botão EN / PT na barra 
   (esquerda, centro, direita, em cima, meio, embaixo), e três ou mais podem ser distribuídos com espaços iguais.
 - **Seleção múltipla.** `Shift` + clique soma um elemento à seleção, ou tira. O ajuste vale para o grupo
   inteiro, e o grupo se move junto, cada elemento a partir da própria posição. `Esc` volta a um elemento só.
+- **Grupos.** `Ctrl+G` (ou o menu do botão direito) mantém juntos os elementos escolhidos: um clique pega o
+  grupo inteiro, o duplo clique pega uma peça só, `Esc` sai do grupo e `Ctrl+Shift+G` desagrupa. O grupo se
+  move, se alinha e recebe estilo como uma coisa só, e pode ter outros grupos dentro. Quando só tem blocos
+  inseridos pelo DreamCraft, também dá para copiar, duplicar e excluir.
 - **Onde aplicar.** *Só este* (o padrão, lembrado entre sessões), *iguais nesta página* ou *iguais em
   todas as páginas*. O modo **só no celular** vale abaixo de 640 px.
 - **Texto:** fonte, tamanho, peso, cor com opacidade, espaço entre letras, entrelinha, alinhamento, caixa,
@@ -163,6 +167,7 @@ de largura ajustável e avisos no canto que nunca trocam de aba.
 | Desfazer / refazer | `Ctrl+Z` / `Ctrl+Shift+Z` |
 | Salvar | `Ctrl+S` |
 | Duplicar | `Ctrl+D` |
+| Agrupar / desagrupar | `Ctrl+G` / `Ctrl+Shift+G` |
 | Copiar / recortar / colar bloco | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` |
 | Copiar / colar estilo | `Ctrl+Alt+C` / `Ctrl+Alt+V` |
 | Excluir | `Delete` |
