@@ -1,0 +1,11 @@
+[Flatpak Ref]
+Name=io.github.anavrin_ai.DreamCraft
+Branch=stable
+Title=DreamCraft
+Url=https://anavrin-ai.github.io/dreamcraft/repo/
+SuggestRemoteName=dreamcraft
+IsRuntime=false
+RuntimeRepo=https://dl.flathub.org/repo/flathub.flatpakrepo
+Homepage=https://github.com/anavrin-ai/dreamcraft
+Icon=https://anavrin-ai.github.io/dreamcraft/icon.png
+GPGKey=mDMEayQvpBYJKwYBBAHaRw8BAQdAbaRwx585Zgg0BDlPhjRIWvtVogcD0RQEY3SlrO2Hw6C0TURyZWFtQ3JhZnQgRmxhdHBhayByZXBvc2l0b3J5IDwyMDc1MTU4MzkrYW5hdnJpbi1haUB1c2Vycy5ub3JlcGx5LmdpdGh1Yi5jb20+iJMEExYKADsWIQS5i3Psj4KY8kEVci9Zlt7ja9AMKAUCayQvpAIbAwULCQgHAgIiAgYVCgkICwIEFgIDAQIeBwIXgAAKCRBZlt7ja9AMKGupAP4lKxzb/fc5VH/vsGuaX5ZWqts5/4Ba5fiersUn6Di9QwD/ZN/Z137eU1hRIDw0ijxFc21p1PQHTsY+E0/E/Y/tLAE=
