@@ -75,7 +75,9 @@
     const parts = [];
     while (el && el !== document.body && !el.id) {
       const p = el.parentElement; if (!p) break;
-      parts.unshift(el.tagName.toLowerCase() + ':nth-child(' + ([...p.children].indexOf(el) + 1) + ')');
+      // menus put at the top do not count: with or without one, the adjustments of the page stay in place
+      const of = p !== document.body ? '' : el.matches('.dc-nav') ? '.dc-nav' : ':not(.dc-nav)';
+      parts.unshift(el.tagName.toLowerCase() + ':nth-child(' + ((of ? [...p.children].filter((x) => x.matches(of)) : [...p.children]).indexOf(el) + 1) + (of ? ' of ' + of : '') + ')');
       el = p;
     }
     const base = el && el.id ? '#' + CSS.escape(el.id) : 'body';

@@ -35,6 +35,11 @@
     <display_length compare="ge">1024</display_length>
   </requires>
   <releases>
+    <release version="0.8.1" date="2026-12-18">
+      <description>
+        <p>Fixed: putting a ready-made menu at the top of a page could undo the "only this one" adjustments already made on that page.</p>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-12-18">
       <description>
         <p>New in CSS: balanced titles, color tones, automatic text color, wave and arc edges, elements that appear on scroll, one element attached to another, and adjustments that depend on the available space or on the content.</p>

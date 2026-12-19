@@ -6,7 +6,7 @@
 // Every change keeps a before/after copy, so the editor can undo and redo it.
 import fs from 'node:fs';
 import path from 'node:path';
-import { SOURCE } from './config.mjs';
+import { SOURCE, VISUAL_CSS } from './config.mjs';
 
 const EXT = /\.(md|mdx|markdown|html?)$/i;
 function file(rel) {
@@ -43,6 +43,14 @@ function write(f, before, after) {
 }
 const isBlock = (l) => /^\s*<[a-z][\w-]*[^>]*\bclass="dc-block\b/i.test(l || '');
 
+// A menu at the top shifts the rest of the page inside <body>. "Only this one" adjustments saved before
+// counted every element; from now on they skip the menus (without a menu the result is the same).
+function skipMenus() {
+  if (!fs.existsSync(VISUAL_CSS)) return;
+  const css = fs.readFileSync(VISUAL_CSS, 'utf8'), out = css.replace(/(\bbody > [\w-]+:nth-child\(\d+)\)/g, '$1 of :not(.dc-nav))');
+  if (out !== css) fs.writeFileSync(VISUAL_CSS, out);
+}
+
 // inserts the block before or after a block of the page (where: 'before' | 'after'),
 // or at the start / end of the page text (where: 'start' | 'end', with md = first / last block)
 // the editor may also send the Portuguese names of the places
@@ -54,6 +62,7 @@ export function insert({ md, onde, html }) {
   const before = fs.readFileSync(f, 'utf8');
   const L = before.split('\n');
   const block = cleanHtml(html).split('\n');
+  if (/^<[^>]*\bdc-nav\b/.test(block[0])) skipMenus();
   const at = (onde === 'before' || onde === 'start') ? ini - 1 : fim; // index (0-based) where it goes
   if (at < 0 || at > L.length) throw new Error('The page has changed; reload the preview.');
   const add = [...block];

@@ -2185,7 +2185,10 @@ setInterval(() => fetch('/ping').catch(() => {}), 60e3);
 // ---------------- início ----------------
 (async () => {
   const r = await api('/api/model');
-  model = Object.assign({ vars: {}, rules: [], fonts: [] }, r.model); artes = r.artes; versao = r.versao;
+  model = Object.assign({ vars: {}, rules: [], fonts: [] }, r.model);
+  // adjustments saved before the menus: the place in <body> is now counted without them (see skipMenus in blocks.mjs)
+  for (const x of model.rules) for (const k of ['sel', 'base']) if (x[k]) x[k] = x[k].replace(/(\bbody > [\w-]+:nth-child\(\d+)\)/g, '$1 of :not(.dc-nav))');
+  artes = r.artes; versao = r.versao;
   PREVIEW = 'http://127.0.0.1:' + r.previewPort;
   if (!r.canPublish) $('#publish').hidden = true;
   renderEl(); renderFontes(); renderAjustes(); updateStatus();
